@@ -14,6 +14,7 @@
  *
  *   node pipeline/autopilot.mjs "<หัวข้อ>" [--lang th|en] [--title-lang th|en] [--minutes 1]   (ไม่ใส่ = ความยาวตามตั้งค่า · ตั้งต้น 1 นาที)
  */
+import { dueToday, runAnalysis, pickMode, insightsText } from './lib/analysis.mjs'
 import { PENDING_USAGE, adoptPendingUsage } from './lib/usage.mjs'
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync, statSync, readdirSync, mkdirSync, renameSync, copyFileSync, unlinkSync } from 'node:fs'
@@ -65,6 +66,7 @@ process.env.CLIP_SCARE = resolveScare(process.env.CLIP_SCARE || config.script.sc
 
 // ── แผนกคิดหัวข้อ (เฉพาะ --auto-topic): ChatGPT เสนอ 5 หัวข้อพร้อมคะแนน → เลือกคะแนนสูงสุดที่ยังไม่เคยทำ ──
 let topicPick = null
+let analysis = null
 if (autoTopic) {
   const { listDoneTitles, listSeenTitles, addSeenTitles } = await import('./lib/topics.mjs')
   const { recentTopics, screenTopics, GUARD_WINDOW } = await import('./lib/topic-guard.mjs')
@@ -79,12 +81,26 @@ if (autoTopic) {
   console.log(`   แนว: ${!config.script.genre || config.script.genre === 'mix' ? 'สุ่มหลากหลายแนว' : config.script.genre}${scareApplies(config.script.genre) ? ` · ความสยอง${SCARE_LEVELS[process.env.CLIP_SCARE].label}` : ''}`)
   // ผู้เขียนบทเป็น Gemini → ให้ Gemini คิดหัวข้อด้วย · Gemini ล้มเมื่อไรใช้ ChatGPT แทนจนจบขั้นนี้
   let topicGemini = altWriter()
-  console.log(`   ${topicGemini ? topicGemini.name : 'ChatGPT'} กำลังเสนอหัวข้อและให้คะแนน…`)
   await requireBridge()
+  // วิเคราะห์ยอดของเพจวันละรอบ ตอนเริ่มคลิปแรกของวัน (Chrome ของโปรเจกต์นี้เปิดอยู่แน่ และไม่ชนคิวโปรเจกต์อื่น) · ล้มไม่ขวางการทำคลิป
+  if (dueToday()) {
+    console.log('   วิเคราะห์ยอดของคลิปที่โพสต์แล้ว (วันละรอบ)…')
+    await runAnalysis({
+      log: (t) => console.log(`   ${t}`),
+      ask: (prompt) => (topicGemini
+        ? topicGemini.ask(prompt, { label: 'วิเคราะห์ยอดเพจ', timeoutMs: 10 * 60_000 })
+        : promptChatGPT(prompt, 'วิเคราะห์ยอดเพจ', { timeoutMs: 10 * 60_000 })),
+    }).catch((err) => console.warn(`   วิเคราะห์ไม่สำเร็จ: ${err.message} — ทำคลิปต่อตามปกติ`))
+  }
+  analysis = pickMode()
+  const insights = analysis.mode === 'guided' ? insightsText('topics') : ''
+  if (analysis.mode === 'guided') console.log(`   ใช้แนวทางจากยอดดูจริง ${analysis.clips} โพสต์`)
+  else if (analysis.mode === 'explore') console.log('   คลิปนี้ลองแนวอิสระ ไม่ใช้ผลวิเคราะห์ (ราว 30% ของคลิป)')
+  console.log(`   ${topicGemini ? topicGemini.name : 'ChatGPT'} กำลังเสนอหัวข้อและให้คะแนน…`)
   let topics = []
   for (let attempt = 1; attempt <= 3 && !topics.length; attempt++) {
     // ส่งให้เลี่ยงเฉพาะ 100 เรื่องล่าสุด (เดิมส่งทุกเรื่องที่เคยทำ — prompt ยาวขึ้นทุกคลิป) + หัวข้อที่เพิ่งถูกตัดเพราะซ้ำ
-    const prompt = scoredTopicsPrompt(config, { avoid: [...recent.map((r) => r.title), ...rejected.map((r) => r.title)], seen })
+    const prompt = scoredTopicsPrompt(config, { avoid: [...recent.map((r) => r.title), ...rejected.map((r) => r.title)], seen, insights })
     let result = null
     if (topicGemini) {
       result = await topicGemini.ask(prompt, { label: 'คิดหัวข้อ + ให้คะแนน' }).then((text) => ({ text }), (err) => {
@@ -122,7 +138,7 @@ if (autoTopic) {
       : '\n❌ หยุดที่แผนกคิดหัวข้อ — ChatGPT ไม่ได้ส่งตารางหัวข้อที่อ่านได้')
     process.exit(2)
   }
-  topicPick = { chosen: topics[0], candidates: topics, at: Date.now(), guard: { ...guard, rejected: rejected.map((r) => ({ title: r.title, sameAs: r.sameAs?.title ?? null, why: r.why, by: r.by })) } }
+  topicPick = { chosen: topics[0], candidates: topics, at: Date.now(), analysis, guard: { ...guard, rejected: rejected.map((r) => ({ title: r.title, sameAs: r.sameAs?.title ?? null, why: r.why, by: r.by })) } }
   title = topics[0].title
   console.log(`   เลือก: ${title} (${topics[0].score} คะแนน)`)
   const theme = topics[0].theme

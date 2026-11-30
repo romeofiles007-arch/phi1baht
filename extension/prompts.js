@@ -627,7 +627,7 @@ export function pickThemes(genres = 5, recent = []) {
  * STAGE 1 แบบมีคะแนน — ให้ ChatGPT ให้คะแนนแต่ละหัวข้อ เพื่อเลือกเองหรือให้ระบบเลือกอันที่ดีที่สุด
  * avoid = ชื่อเรื่องที่ทำไปแล้ว · seen = ชื่อที่เคยเสนอแล้ว · themes มาจาก pickThemes (มีหมวดของแต่ละข้อติดมา)
  */
-export function scoredTopicsPrompt(blueprint, { titleLanguage = 'th', minutes = 1, avoid = [], seen = [], genre = 'mix', themes = pickThemes(pickGenres(genre)), scare = 'medium' } = {}) {
+export function scoredTopicsPrompt(blueprint, { titleLanguage = 'th', minutes = 1, avoid = [], seen = [], genre = 'mix', themes = pickThemes(pickGenres(genre)), scare = 'medium', insights = '' } = {}) {
   const title = lang(titleLanguage)
   const genres = themes?.length && themes.every((t) => t.genre) ? themes.map((t) => t.genre) : pickGenres(genre)
   return `${blueprint}
@@ -642,7 +642,7 @@ ${STORY_TITLE_RULE}
 ใช้มุมเล่าข้อละแบบ (ห้ามซ้ำกัน): ${pickAngles(5).map((a, i) => `${i + 1}) ${a}`).join(' · ')}
 ${themeRule(themes)}
 ${avoid.length ? `\nห้ามซ้ำหรือคล้ายกับหัวข้อที่ทำคลิปไปแล้ว:\n${avoid.map((t) => `- ${t}`).join('\n')}\n` : ''}${seen.length ? `\nหัวข้อเหล่านี้เคยเสนอไปแล้ว — ห้ามเสนอซ้ำ และห้ามเป็นผีตัวเดียวกันในพล็อตเดียวกันที่แค่เปลี่ยนถ้อยคำ ให้หาเรื่องใหม่ที่ยังไม่อยู่ในรายการ:\n${seen.slice(0, 80).map((t) => `- ${t}`).join('\n')}\n` : ''}
-ให้คะแนนแต่ละหัวข้อ 1–10 อย่างตรงไปตรงมา (ห้ามให้ทุกข้อเท่ากัน):
+${insightsRule(insights, 'topics')}ให้คะแนนแต่ละหัวข้อ 1–10 อย่างตรงไปตรงมา (ห้ามให้ทุกข้อเท่ากัน):
 - Hook = เห็นชื่อแล้วอยากกดดูทันทีแค่ไหน (ขนลุก สงสัยว่าเกิดอะไรขึ้น ภาพที่เห็นชัด ข้อห้ามที่อยากรู้ว่าใครฝ่า)
 - Search = คนสนใจเรื่องนี้ได้ต่อเนื่องแค่ไหน (เรื่องผีไทยที่คนรู้จัก evergreen หรือช่วงเทศกาลที่ใกล้มาถึง เช่น สารทไทย ลอยกระทง สงกรานต์ วันฮาโลวีน)
 - Visual = เล่าด้วยภาพการ์ตูนเล่มละบาทเปลี่ยนทุก 2–3 วินาทีได้สนุกแค่ไหน (หน้าผี ฉากเรือนไทย ป่ายามค่ำ จังหวะสะดุ้ง)
@@ -1152,7 +1152,7 @@ export function parseProductPick(text, count = 0) {
   }
 }
 
-export function scriptPrompt(blueprint, title, { language = 'th', targetMinutes = 1, wordsPerMinute = 150, profile = null, theme = null, engage = true, scare = 'medium', product = null } = {}) {
+export function scriptPrompt(blueprint, title, { language = 'th', targetMinutes = 1, wordsPerMinute = 150, profile = null, theme = null, engage = true, scare = 'medium', product = null, insights = '' } = {}) {
   const vo = lang(language)
   return `${blueprint}
 
@@ -1182,7 +1182,7 @@ ${STORY_ENDING}
 
 ${STORY_EXAMPLES}
 ${block(productRule(product))}
-ข้อกำหนดของ output — สำคัญมาก อ่านให้ครบ:
+${insightsRule(insights, 'script')}ข้อกำหนดของ output — สำคัญมาก อ่านให้ครบ:
 - ตอบเป็น narration ล้วนในแชตโดยตรง อย่าสร้างไฟล์ให้ดาวน์โหลด
 - ห้ามใส่ code block, markdown, หัวข้อ, bullet, visual cue, stage direction, วงเล็บกำกับ
 - ห้ามมีคำนำหรือคำปิดท้ายใดๆ นอกจากตัว narration
@@ -1278,4 +1278,13 @@ export function slugify(title) {
     .replace(/[^\p{L}\p{N}]+/gu, '_')
     .replace(/^_+|_+$/g, '')
     .slice(0, 60)
+}
+
+/** แนวทางจากยอดดูจริงของเพจ (โหมดวิเคราะห์ pipeline/lib/analysis.mjs) — ใช้ได้เท่าที่ไม่ขัดกฎอื่นใน prompt */
+export function insightsRule(insights, kind) {
+  if (!insights) return ''
+  return `
+**แนวทางจากยอดดูจริงของเพจเรา** — ${kind === 'script' ? 'ใช้กับวิธีเปิดเรื่องและเขียนบท' : 'ใช้เลือกเรื่อง ตั้งชื่อ และให้คะแนน'} เท่าที่ไม่ขัดกับกฎอื่นในคำสั่งนี้ ถ้าขัดให้ยึดกฎอื่น และห้ามทำเรื่องเดิมซ้ำ:
+${insights}
+`
 }

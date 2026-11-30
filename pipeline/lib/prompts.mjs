@@ -9,6 +9,7 @@ import { styleKitFiles, styleKitAttachments } from './style-kit.mjs'
 import { productAttachment, readProduct, prominenceOf, productMatches } from './product.mjs'
 import { castAttachments } from './cast.mjs'
 
+import { insightsText, clipExplores } from './analysis.mjs'
 import * as shared from '../../extension/prompts.js'
 
 export const { cleanScript, parseTopics, GENRES, opensWithHaveYouEver, endsWithLecture, endsCliffhanger, endsGeneric, tellsAsYou, lacksReveal, stockPhrases, STOCK_PHRASES, productFromUrl, productRule, parseCasting, castingRule } = shared
@@ -48,13 +49,13 @@ export function topicsPrompt(config) {
 export const { parseScoredTopics } = shared
 
 /** หัวข้อพร้อมคะแนน — ชื่อหัวข้อใช้ภาษาเดียวกับเสียงพากย์ของคลิป */
-export function scoredTopicsPrompt(config, { avoid = [], seen = [], themes } = {}) {
-  return shared.scoredTopicsPrompt(blueprint(config), { titleLanguage: config.script.language, minutes: config.script.targetMinutes, avoid, seen, genre: config.script.genre, scare: clipScare(config), themes: themes ?? shared.pickThemes(shared.pickGenres(config.script.genre), recentThemes()) })
+export function scoredTopicsPrompt(config, { avoid = [], seen = [], themes, insights = '' } = {}) {
+  return shared.scoredTopicsPrompt(blueprint(config), { titleLanguage: config.script.language, minutes: config.script.targetMinutes, avoid, seen, genre: config.script.genre, scare: clipScare(config), themes: themes ?? shared.pickThemes(shared.pickGenres(config.script.genre), recentThemes()), insights })
 }
 
 /** profile = โปรไฟล์ของคลิป (หมวด + ลายเส้น + ระดับความสยอง) จาก clip_profile.mjs — ไม่มี = ให้ ChatGPT ดูหมวดจากชื่อเรื่อง */
 export function scriptPrompt(config, title, profile = null) {
-  return shared.scriptPrompt(blueprint(config), title, { ...config.script, profile, scare: profile?.scare ?? clipScare(config), theme: themeOf(slugify(title)), product: clipProduct(config) })
+  return shared.scriptPrompt(blueprint(config), title, { ...config.script, profile, scare: profile?.scare ?? clipScare(config), theme: themeOf(slugify(title)), product: clipProduct(config), insights: clipExplores(slugify(title)) ? '' : insightsText('script') })
 }
 
 
