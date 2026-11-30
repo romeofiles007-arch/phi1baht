@@ -10,6 +10,7 @@ import { productAttachment, readProduct, prominenceOf, productMatches } from './
 import { castAttachments } from './cast.mjs'
 
 import { insightsText, clipExplores } from './analysis.mjs'
+import { plannedPage } from './posting.mjs'
 import * as shared from '../../extension/prompts.js'
 
 export const { cleanScript, parseTopics, GENRES, opensWithHaveYouEver, endsWithLecture, endsCliffhanger, endsGeneric, tellsAsYou, lacksReveal, stockPhrases, STOCK_PHRASES, productFromUrl, productRule, parseCasting, castingRule } = shared
@@ -55,7 +56,7 @@ export function scoredTopicsPrompt(config, { avoid = [], seen = [], themes, insi
 
 /** profile = โปรไฟล์ของคลิป (หมวด + ลายเส้น + ระดับความสยอง) จาก clip_profile.mjs — ไม่มี = ให้ ChatGPT ดูหมวดจากชื่อเรื่อง */
 export function scriptPrompt(config, title, profile = null) {
-  return shared.scriptPrompt(blueprint(config), title, { ...config.script, profile, scare: profile?.scare ?? clipScare(config), theme: themeOf(slugify(title)), product: clipProduct(config), insights: clipExplores(slugify(title)) ? '' : insightsText('script') })
+  return shared.scriptPrompt(blueprint(config), title, { ...config.script, profile, scare: profile?.scare ?? clipScare(config), theme: themeOf(slugify(title)), product: clipProduct(config), insights: clipExplores(slugify(title)) ? '' : insightsText('script', { page: plannedPage(slugify(title))?.key }) })
 }
 
 
