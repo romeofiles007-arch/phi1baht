@@ -21,10 +21,22 @@ test('resuming a clip cannot navigate the selected account back to its old proje
   const F = api()
   const current = 'https://flow.google.com/?authuser=1'
   assert.equal(F.flowJobNavigation(current, { projectUrl: 'https://flow.google.com/project/old?authuser=0' }).navigate, false)
-  const differentProject = F.flowJobNavigation('https://flow.google.com/project/new?authuser=1', { projectUrl: 'https://flow.google.com/project/old' })
-  assert.equal(differentProject.navigate, false)
-  assert.ok(differentProject.error, 'another clip project must not be reused as this clip')
   assert.equal(F.flowJobNavigation('https://flow.google.com/project/old?authuser=1', { projectUrl: 'https://flow.google.com/project/old' }).navigate, false)
+})
+// 1 ธ.ค. 2026: แท็บค้างที่โปรเจกต์อื่น งานล้มทันทีทุกรอบ 7 งานติด
+test('another open project sends the tab to its own account Flow home, never into either project', () => {
+  const F = api()
+  const job = { projectUrl: 'https://flow.google.com/project/old' }
+  assert.deepEqual(F.flowJobNavigation('https://flow.google.com/project/new?authuser=1', job), { navigate: true, url: 'https://flow.google.com/?authuser=1&hl=en' })
+  assert.deepEqual(F.flowJobNavigation('https://flow.google.com/u/2/project/new', job), { navigate: true, url: 'https://flow.google.com/u/2/?hl=en' })
+  assert.deepEqual(F.flowJobNavigation('https://flow.google.com/project/new/edit/asset', job), { navigate: true, url: 'https://flow.google.com/?hl=en' })
+})
+test('the same project under another account route is the same project', () => {
+  const F = api()
+  const job = { projectUrl: 'https://flow.google.com/project/old?authuser=0' }
+  const url = 'https://flow.google.com/u/1/project/old'
+  assert.deepEqual(F.flowJobNavigation(url, job), { navigate: false, url })
+  assert.deepEqual(F.flowJobNavigation(url + '/edit/asset', job), { navigate: true, url: url + '?hl=en' })
 })
 test('a new clip still gets a new project without switching to the default account', () => {
   const result = api().flowJobNavigation('https://flow.google.com/project/previous?authuser=1', { newProject: true })

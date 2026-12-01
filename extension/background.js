@@ -315,7 +315,6 @@ async function runJob(job, agent) {
   // Flow: เริ่มจากหน้าแรกทุกครั้ง → content script กด New project ได้ project ใหม่ต่อคลิป
   if (agent === 'flow' && job.kind === 'generate-images') {
     const navigation = flowJobNavigation(tab.url, job.payload)
-    if (navigation.error) throw new Error(navigation.error)
     await keepFlowInTab(tab) // เป็นแท็บ ไม่ใช่หน้าต่างใหม่ · แผงข้างหลบบนแท็บนี้ หน้า Flow จึงกว้างพอมีปุ่ม Agent
     if (navigation.navigate) {
       await loadInTab(tab.id, navigation.url, 3000)

@@ -34,6 +34,8 @@ export function flowProjectUrl(value) {
   url.searchParams.set('hl', 'en')
   return url.href
 }
+/** id ของโปรเจกต์ — เทียบด้วย id เพราะ URL ของโปรเจกต์เดียวกันต่างกันได้ตามบัญชี (/u/1/ หรือ ?authuser=1) */
+const projectIdOf = url => /\/project\/([^/?#]+)/.exec(url)?.[1] ?? ''
 const inProjectSubview = url => !!url && !!PROJECT_PATH.exec(url.pathname)?.[2]
 export function flowJobNavigation(currentUrl, payload = {}) {
   const current = flowUrl(currentUrl)
@@ -42,8 +44,11 @@ export function flowJobNavigation(currentUrl, payload = {}) {
   // Resume in the currently selected account/workspace. If the user switched
   // accounts, openProject creates a project there rather than reopening the old owner's.
   if (current && savedProject) {
-    if (currentProject && currentProject !== savedProject) {
-      return { navigate: false, url: current.href, error: 'โปรเจกต์ Flow ที่เปิดอยู่เป็นคนละโปรเจกต์ — เปิดหน้าแรก Flow ของบัญชีที่ต้องการ แล้วกดทำต่อ ระบบจะสร้างโปรเจกต์ของคลิปนี้ในบัญชีที่เลือกและไม่กลับบัญชีเดิม' }
+    // แท็บเปิดโปรเจกต์อื่นอยู่ → กลับหน้าแรกของบัญชีที่แท็บนี้ใช้ แล้ว openProject สร้างโปรเจกต์ของคลิปนี้
+    // เดิมหยุดด้วย error ให้คนไปเปิดหน้าแรกเอง งานจึงล้มซ้ำทุกรอบจนกว่าจะมีคนมาแก้ (1 ธ.ค. 2026)
+    // ไม่เปิด URL โปรเจกต์เดิม เพราะอาจเป็นของอีกบัญชี แล้ว Google ดึงกลับไปบัญชีเก่า
+    if (currentProject && projectIdOf(currentProject) !== projectIdOf(savedProject)) {
+      return { navigate: true, url: flowHomeUrl(currentUrl) }
     }
     // หน้าเปิดดู/แก้ภาพของโปรเจกต์เดิมค้างอยู่ (…/edit/<id>) → แถบบนหาย ทั้งปุ่มบัญชีและช่องพิมพ์
     // จึงไม่มีให้หา → กลับหน้าโปรเจกต์ก่อนเริ่มงาน แทนที่จะล้มทั้งรอบ
