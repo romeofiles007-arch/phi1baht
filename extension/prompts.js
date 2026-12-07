@@ -426,6 +426,17 @@ export function categoryOf(value) {
   return CATEGORIES.find((c) => c.id === v || c.name === v || v.includes(c.name.replace(/^หมวด \d · /, '')) || c.name.includes(v)) ?? null
 }
 
+/**
+ * หัวข้อนี้อยู่ในหมวดที่เลือกไหม (ดูจากคอลัมน์ Genre ที่ AI ใส่มา) — คละหมวด/ไม่ระบุ = ผ่านทุกข้อ
+ * อ่านหมวดของหัวข้อไม่ออก (ไม่มีคอลัมน์ Genre / ชื่อแปลก) = ผ่าน ตัดเฉพาะข้อที่บอกชัดว่าเป็นหมวดอื่น
+ */
+export function topicInGenre(topic, genre) {
+  const want = categoryOf(genre)
+  if (!want) return true
+  const got = categoryOf(topic?.genre)
+  return !got || got.id === want.id
+}
+
 /** หมวดของแต่ละหัวข้อ: ระบุหมวดเดียว → ทุกหัวข้อหมวดนั้น · 'mix'/ว่าง → คละครบทั้ง 5 หมวด */
 export function pickGenres(genre = 'mix', count = 5) {
   const one = categoryOf(genre)
