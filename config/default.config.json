@@ -125,9 +125,9 @@
     "orientation": "portrait",
     "_orientation": "landscape (16:9, 1920x1080) | portrait (9:16, 1080x1920) — ภาพใน Flow ใช้ตามนี้ ตอนตัดต่ออ่านจากภาพจริง",
     "subtitles": {
-      "style": "comicbox"
+      "style": "fill-orange"
     },
-    "_subtitles": "style: off | comicbox (กล่องคำบรรยายการ์ตูน ลายมือ Mali) | black | white | yellow (มีกล่องพื้นทึบ) | active-yellow | active-red | active-cyan | active-pop | active-purple | active-green (คาราโอเกะ ไฮไลต์คำที่พูด) | fill-orange (ตัวใหญ่บรรทัดเดียว คำที่พูดแล้วไล่สีส้ม)"
+    "_subtitles": "style: off | comicbox (กล่องคำบรรยายการ์ตูน ลายมือ Mali) | black | white | yellow (มีกล่องพื้นทึบ) | active-yellow | active-red | active-cyan | active-pop | active-purple | active-green (คาราโอเกะ ไฮไลต์คำที่พูด) | fill-orange | fill-yellow | fill-gold | fill-red | fill-pink | fill-purple | fill-blue | fill-green (ตัวใหญ่บรรทัดเดียว คำที่พูดแล้วไล่สีตามที่เลือก)"
   },
   "autoPost": {
     "dir": "",

@@ -42,8 +42,8 @@ test('ffmpeg.mjs: ไม่มีกรอบช่อง/เลขหน้า 
   assert.ok(!/drawbox/.test(read('pipeline/lib/ffmpeg.mjs')))
 })
 
-test('ค่าตั้งต้น = comicbox · ฟอนต์ถูกแถมไปกับลูกค้า', () => {
-  assert.equal(JSON.parse(read('config/default.config.json')).render.subtitles.style, 'comicbox')
+test('ค่าตั้งต้น = ไล่สีส้มตามเสียง (ผู้ใช้เลือก 10 ธ.ค. 2026) · ฟอนต์ Mali ยังแถมไปกับลูกค้า', () => {
+  assert.equal(JSON.parse(read('config/default.config.json')).render.subtitles.style, 'fill-orange')
   assert.ok(shipsToCustomer('assets/fonts/Mali-Medium.ttf'))
   assert.ok(shipsToCustomer('assets/fonts/OFL.txt'))
   assert.ok(existsSync(join(FONTS_DIR, 'Mali-Medium.ttf')))
