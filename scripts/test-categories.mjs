@@ -95,8 +95,9 @@ test('คำสั่งเขียนบท: หมวด + ระดับค
     assert.equal(p.includes(scareRule('strong', c.id)) && !!scareRule('strong', c.id), ['ghost', 'saiyasat'].includes(c.id), c.id)
     assert.ok(!/จีน|สามก๊ก|ขงเบ้ง|เพิ่มความสุข/.test(p.replace(BLUEPRINT, '')), c.id)
   }
-  // ไม่ระบุความยาว = 1 นาที
-  assert.match(scriptPrompt(BLUEPRINT, 'x', { profile: { category: 'ghost' } }), /ความยาวเป้าหมาย 1 นาที/)
+  // ไม่ระบุความยาว = 1 นาที · หมวดผีและไสยศาสตร์อย่างน้อย 1.5 นาที (โครง 8 จังหวะ)
+  assert.match(scriptPrompt(BLUEPRINT, 'x', { profile: { category: 'folk' } }), /ความยาวเป้าหมาย 1 นาที/)
+  assert.match(scriptPrompt(BLUEPRINT, 'x', { profile: { category: 'ghost' } }), /ความยาวเป้าหมาย 1\.5 นาที/)
   assert.match(scoredTopicsPrompt('BP', { genre: 'ghost' }), /ประมาณ 1 นาที/)
 })
 

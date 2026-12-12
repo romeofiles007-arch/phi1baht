@@ -6,8 +6,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  scriptPrompt, STORY_STRUCTURE, HORROR_TWIST, KARMA_DEATH, DRAMA_KARMA, SETUP_PAYOFF, STORY_EXAMPLES, STORY_CRAFT,
-  storyShapeRule, villainSurvives, needsKarmaDeath, scareRule, productRule, lacksReveal, CATEGORIES,
+  scriptPrompt, STORY_STRUCTURE, HORROR_TWIST, KARMA_DEATH, DRAMA_KARMA, SETUP_PAYOFF, STORY_EXAMPLES, STORY_CRAFT, PLAIN_NARRATION, STORY_ENDING, archaicWords, ARCHAIC_WORDS,
+  storyShapeRule, villainSurvives, needsKarmaDeath, clipMinutes, STORY_MIN_MINUTES, scareRule, productRule, lacksReveal, CATEGORIES,
 } from '../extension/prompts.js'
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
@@ -150,4 +150,80 @@ test('Blueprint: โครง 8 จังหวะ และคนทำชั�
   assert.match(BLUEPRINT, /ของทุกชิ้นที่เอ่ยถึงต้องได้ใช้/)
   assert.match(BLUEPRINT, /ห้ามหักมุมให้โล่งใจ/)
   assert.match(BLUEPRINT, /V1 ผี 1 บาท/, 'ยังเป็น Blueprint รุ่นเดิม (BLUEPRINT_MARK)')
+})
+
+// ผู้ใช้ (12 ธ.ค. 2026): "ใช้การเล่าเรื่องที่ง่ายๆ ตามยุคสมัยได้ไหม ดูเหมือนการเล่าเรื่องคราวนี้มีการสัมผัสคล้องจอง บางครั้งมันงง"
+test('ภาษาเล่าเรื่องง่ายๆ ไม่คล้องจอง: ทุกหมวดได้กฎนี้', () => {
+  assert.match(PLAIN_NARRATION, /ห้ามแต่งให้คล้องจอง/)
+  assert.match(PLAIN_NARRATION, /ห้ามเล่นคำ/)
+  assert.match(PLAIN_NARRATION, /คำปัจจุบัน/)
+  for (const c of CATEGORIES) assert.ok(promptFor(c.id).includes(PLAIN_NARRATION), `${c.id}: ต้องมีกฎภาษาเล่าเรื่อง`)
+})
+
+test('ตัวอย่างในคำสั่งไม่สอนให้คล้องจองหรือเล่นคำอีก', () => {
+  for (const text of [STORY_ENDING, STORY_EXAMPLES, STORY_STRUCTURE, BLUEPRINT]) {
+    assert.doesNotMatch(text, /โลภมาก\.\.\. ลาภหาย/)
+    assert.doesNotMatch(text, /ไม่เคยเป็นของคนเป็น/)
+    assert.doesNotMatch(text, /สุดท้ายก็จมอยู่ในน้ำเดียวกัน/)
+  }
+  assert.match(BLUEPRINT, /ห้ามแต่งให้คล้องจองหรือเล่นคำ/)
+})
+
+test('เฉลยด้วย "ที่แท้…" นับเป็นเฉลย (autopilot ไม่สั่งเขียนใหม่โดยไม่จำเป็น)', () => {
+  const story = [
+    'รุ่งเช้า ชาวบ้านต้องกรีดมุ้งป้าเยื้อนออก', 'สามวันก่อน ป้าเยื้อนโกงบัญชีหนี้', 'ยึดจักรเย็บผ้าของแม่ม่าย',
+    'คืนแรก เสียงถีบจักรดังใต้ถุนบ้าน', 'คืนที่สอง จักรกลับมาอยู่ข้างหัวนอน', 'คืนที่สาม แม่ม่ายนั่งถีบจักรอยู่ปลายเท้า',
+    'ที่แท้นางมาเย็บผ้าห่อศพให้ป้าเยื้อน', 'มุ้งรอบตัวถูกเย็บปิดแล้ว', 'ในมุ้ง ป้าเยื้อนถูกผ้าขาวพันแน่นทั้งตัว ตาเบิกค้าง',
+    'สุดท้ายจักรตัวนั้นก็เย็บผ้าห่อศพให้นางเอง',
+  ].join('\n')
+  assert.equal(lacksReveal(story), false)
+})
+
+// ผู้ใช้ (12 ธ.ค. 2026): "ไม่ใช้คำโบราณได้ไหม เอาเป็นคำปัจจุบันน่ะ เหมือนเล่าเรื่องผีปกติ… ฟังแล้วคนรุ่นใหม่เขางง"
+test('คำปัจจุบัน: กฎห้ามคำโบราณ ชื่อตัวละครแบบสมัยนี้ และตัวอย่างไม่มีคำโบราณ', () => {
+  assert.match(PLAIN_NARRATION, /ห้ามคำโบราณ/)
+  assert.match(PLAIN_NARRATION, /ลุงชัย ป้าแดง/)
+  for (const w of ARCHAIC_WORDS) assert.ok(PLAIN_NARRATION.includes(w), `กฎต้องบอกคำ ${w}`)
+  assert.deepEqual(archaicWords(STORY_EXAMPLES), [])
+  assert.doesNotMatch(STORY_EXAMPLES, /นางบัว|ทิดคำ/)
+  const sample = BLUEPRINT.slice(BLUEPRINT.indexOf('### OUTPUT 2'), BLUEPRINT.indexOf('### OUTPUT 4'))
+  assert.deepEqual(archaicWords(sample), [], 'ตัวอย่างบทใน blueprint ต้องไม่มีคำโบราณ')
+  assert.doesNotMatch(BLUEPRINT, /ไอ้คง|ยายเผื่อน|ทิดมา|ทิดจ่อย/)
+})
+
+test('archaicWords: จับคำโบราณ ไม่จับคำปัจจุบันที่หน้าตาคล้าย', () => {
+  assert.deepEqual(archaicWords('ทิดมั่นเดินขึ้นเรือน ได้ยินเสียงใต้ถุน'), ['ทิด', 'เรือน', 'ใต้ถุน'])
+  assert.deepEqual(archaicWords('ลุงชัยเดินข้างบ้าน กินข้าว แล้วถูกส่งเข้าเรือนจำ'), [])
+})
+
+test('autopilot สั่งเขียนใหม่เมื่อบทใช้คำโบราณ', () => {
+  const src = read('pipeline/autopilot.mjs')
+  assert.match(src, /archaicWords\(text\)/)
+  assert.match(src, /เขียนบทใหม่ทั้งหมดด้วยคำปัจจุบัน/)
+})
+
+// ผู้ใช้ (12 ธ.ค. 2026) ยกตัวอย่างที่อยากได้: "สามวันที่แล้วป้าแดงแก้ตัว(เลข)ในสมุดบัญชีหนี้ แล้วก็ยึดจักรเย็บผ้ามาเป็นของตัวเอง"
+// — แบบเดิม "เล่นคำมาก" (ท่อนห้วน + ประโยคปิดกลับคำ)
+test('เล่าต่อเนื่องแบบคนพูด: มีคำเชื่อม ไม่ห้วน และ blueprint ไม่สั่ง "ประโยคสั้น. ประโยคสั้น."', () => {
+  assert.match(PLAIN_NARRATION, /เล่าต่อเนื่องแบบคนพูด/)
+  assert.match(PLAIN_NARRATION, /แล้วก็ เลย ก็/)
+  assert.match(PLAIN_NARRATION, /ห้ามเล่นคำ/)
+  assert.doesNotMatch(BLUEPRINT, /ประโยคสั้น\. ประโยคสั้น\./)
+  assert.match(BLUEPRINT, /ไม่ตัดเป็นท่อนห้วนๆ/)
+  assert.match(promptFor('ghost'), /เป็นประโยคพูดที่ครบความ ไม่ห้วน/)
+})
+
+// ผู้ใช้ (12 ธ.ค. 2026): "ยืดเป็น 1.5 นาที" — เล่าภาษาพูดครบ 8 จังหวะใน 1 นาทีไม่พอ
+test('คลิปผีและไสยศาสตร์ยาวอย่างน้อย 1.5 นาที · หมวดอื่นตามค่าที่ตั้ง', () => {
+  assert.equal(STORY_MIN_MINUTES, 1.5)
+  assert.equal(clipMinutes(1, 'ghost'), 1.5)
+  assert.equal(clipMinutes(1, 'saiyasat'), 1.5)
+  assert.equal(clipMinutes(2, 'ghost'), 2, 'ตั้งยาวกว่าไว้ ใช้ค่าที่ตั้ง')
+  for (const id of ['folk', 'drama', 'comedy', null]) assert.equal(clipMinutes(1, id), 1, String(id))
+  assert.match(promptFor('ghost'), /ความยาวเป้าหมาย 1\.5 นาที/)
+  assert.match(promptFor('comedy'), /ความยาวเป้าหมาย 1 นาที/)
+  // autopilot และ CLI ตั้งเป้าก่อนเขียนบท — ให้การวัดความยาวและ meta.json ใช้เป้าเดียวกับคำสั่ง
+  assert.match(read('pipeline/autopilot.mjs'), /config\.script\.targetMinutes = minutes/)
+  assert.match(read('pipeline/1_script.mjs'), /clipMinutes\(config\.script\.targetMinutes, profile\?\.category\)/)
+  assert.match(BLUEPRINT, /หมวดผีไทยและไสยศาสตร์อย่างน้อย 1\.5 นาที/)
 })

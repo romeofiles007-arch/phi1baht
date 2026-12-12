@@ -23,7 +23,7 @@ import { join, dirname, basename } from 'node:path'
 import { loadConfig, projectDir, slugify, ROOT } from './lib/config.mjs'
 import { bgmFor, bgmMode, bgmDb } from './lib/bgm.mjs'
 import { requireBridge, runJob } from './lib/bridge.mjs'
-import { scriptPrompt, scoredTopicsPrompt, parseScoredTopics, opensWithHaveYouEver, endsWithLecture, endsCliffhanger, endsGeneric, tellsAsYou, lacksReveal, stockPhrases, villainSurvives, needsKarmaDeath } from './lib/prompts.mjs'
+import { scriptPrompt, scoredTopicsPrompt, parseScoredTopics, opensWithHaveYouEver, endsWithLecture, endsCliffhanger, endsGeneric, tellsAsYou, lacksReveal, stockPhrases, villainSurvives, needsKarmaDeath, clipMinutes, archaicWords } from './lib/prompts.mjs'
 import { saveScript, loadScript, scriptProblem } from './lib/stage2.mjs'
 import { shotlistFiles, readRounds, resetRounds, mergeRounds, saveRound, nextRoundPrompt } from './lib/shotlist.mjs'
 import { collectImages } from './lib/shotfile.mjs'
@@ -169,6 +169,12 @@ if (autoTopic) {
 
 // ── หมวดของคลิป (ตามหมวดของคลิป) — ผี · ไสยศาสตร์ · นิทานพื้นบ้าน · ชีวิต · ตลก (ทำครั้งเดียว เก็บใน 00_ref/profile.json) ──
 const profile = await ensureProfile(slug, { title, genre: topicPick?.chosen?.genre || config.script.genre })
+// คลิปผีและไสยศาสตร์ยาวอย่างน้อย 1.5 นาที — ตั้งก่อนเขียนบท ให้คำสั่งเขียนบท การวัดความยาว และไฟล์ meta ใช้เป้าเดียวกัน
+{
+  const minutes = clipMinutes(config.script.targetMinutes, profile?.category)
+  if (minutes !== config.script.targetMinutes) console.log(`   หมวด${profile?.category === 'saiyasat' ? 'ไสยศาสตร์' : 'ผี'} — ยืดคลิปเป็น ${minutes} นาที (เล่าครบ 8 จังหวะ)`)
+  config.script.targetMinutes = minutes
+}
 
 // ── สถานะของแต่ละแผนก ──
 const DEPARTMENTS = [
@@ -522,6 +528,13 @@ async function scriptDepartment() {
     if (stock.length >= 2 && attempt < 3) {
       console.warn(`   บทใช้สำนวนผีสำเร็จรูป (${stock.join(', ')}) — ขอเขียนใหม่ให้บรรยายผีตัวนี้เอง`)
       feedback = `\n\n⚠️ บทรอบก่อนบรรยายผีด้วยชุดคำสำเร็จรูปที่ใช้กับผีตัวไหนก็ได้ (${stock.join(', ')}) ซึ่งซ้ำกับคลิปก่อนๆ — เขียนบทใหม่ทั้งหมด ห้ามใช้คำเหล่านี้เลย ให้บรรยายผีด้วยสิ่งที่ผีตัวนี้มีคนเดียว (ส่วนที่ผิดธรรมชาติ แสงหรือสีประจำตัว ของที่ติดตัวมา เสียงเฉพาะตัว) และฉากเผชิญหน้าแบบประชิดหน้าให้มีครั้งเดียว`
+      continue
+    }
+    // ผู้ใช้ (12 ธ.ค. 2026): "ไม่ใช้คำโบราณได้ไหม เอาเป็นคำปัจจุบัน… ฟังแล้วคนรุ่นใหม่เขางง"
+    const archaic = archaicWords(text)
+    if (archaic.length && attempt < 3) {
+      console.warn(`   บทใช้คำโบราณ (${archaic.join(', ')}) — ขอเขียนใหม่เป็นคำปัจจุบัน`)
+      feedback = `\n\n⚠️ บทรอบก่อนใช้คำโบราณที่คนรุ่นใหม่ฟังแล้วงง (${archaic.join(', ')}) — เขียนบทใหม่ทั้งหมดด้วยคำปัจจุบันตาม "ภาษาเล่าเรื่อง" (เรือน→บ้าน · ใต้ถุน→ใต้บ้าน · ชื่อตัวละครใช้ชื่อเล่นแบบสมัยนี้ เช่น ลุงชัย ป้าแดง) · ห้ามแต่งให้คล้องจอง`
       continue
     }
     // ChatGPT ถามกลับแทนที่จะเขียนบท เช่น "ต้องการให้ใช้บุคคลใดเป็นตัวเอกครับ?" → ขอใหม่

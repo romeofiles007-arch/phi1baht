@@ -13,7 +13,7 @@ import { insightsText, clipExplores } from './analysis.mjs'
 import { plannedPage } from './posting.mjs'
 import * as shared from '../../extension/prompts.js'
 
-export const { cleanScript, parseTopics, GENRES, opensWithHaveYouEver, endsWithLecture, endsCliffhanger, endsGeneric, tellsAsYou, lacksReveal, stockPhrases, villainSurvives, needsKarmaDeath, STOCK_PHRASES, productFromUrl, productRule, parseCasting, castingRule } = shared
+export const { cleanScript, parseTopics, GENRES, opensWithHaveYouEver, endsWithLecture, endsCliffhanger, endsGeneric, tellsAsYou, lacksReveal, stockPhrases, villainSurvives, needsKarmaDeath, clipMinutes, STORY_MIN_MINUTES, archaicWords, ARCHAIC_WORDS, PLAIN_NARRATION, STOCK_PHRASES, productFromUrl, productRule, parseCasting, castingRule } = shared
 
 /**
  * สินค้าที่ขอให้โผล่ในเรื่อง (ตัวทดลอง) — config.script.product = { url, name, enabled }

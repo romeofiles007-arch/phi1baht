@@ -154,5 +154,10 @@ export function trimForWebWriter(prompt) {
     const b = text.indexOf(to)
     if (text.includes('ทำ STAGE 2') && a >= 0 && b > a) text = `${text.slice(0, a)}(กฎเรื่องภาพ ตัดออก — ขั้นนี้เขียนบท)\n\n${text.slice(b)}`
   }
+  // คลิปที่ระบบบอกหมวดแล้ว ("ทำตาม "กฎหมวด N"") ใช้กฎหมวดเดียว — ตัดกฎของอีก 4 หมวดออก (12 ธ.ค. 2026 กฎภาษาเล่าเรื่องทำให้บทผีชนเพดาน)
+  const mine = text.match(/ทำตาม "กฎหมวด (\d)"/)?.[1]
+  if (mine) {
+    text = text.replace(/\*\*กฎหมวด (\d) —[\s\S]*?(?=\*\*กฎหมวด \d —|\n### |\n## )/g, (sec, n) => (n === mine ? sec : ''))
+  }
   return text
 }

@@ -129,3 +129,17 @@ test('แผงข้าง: ปุ่มผู้เขียนบท + ช่
   assert.match(ui, /if \(WRITERS\[body\.writer\]\) c\.script\.writer = body\.writer/)
   assert.match(ui, /writer: Object\.entries\(WRITERS\)/)
 })
+
+test('Gemini เว็บ: คลิปที่รู้หมวดแล้วเหลือกฎหมวดเดียว · ไม่รู้หมวดเก็บครบ 5 หมวด', async () => {
+  const { scriptPrompt } = await import('../pipeline/lib/prompts.mjs')
+  const { loadConfig } = await import('../pipeline/lib/config.mjs')
+  const rules = (t) => t.match(/\*\*กฎหมวด \d/g) ?? []
+  const ghost = trimForWebWriter(scriptPrompt(loadConfig(), 'คืนที่นางตะเคียนร้องไห้', { category: 'ghost', scare: 'strong' }))
+  assert.deepEqual(rules(ghost), ['**กฎหมวด 1'])
+  assert.ok(ghost.length < 28_500, `ยาว ${ghost.length} ตัวอักษร`)
+  const comedy = trimForWebWriter(scriptPrompt(loadConfig(), 'ผู้ใหญ่บ้านขี้โม้', { category: 'comedy' }))
+  assert.deepEqual(rules(comedy), ['**กฎหมวด 5'])
+  const unknown = trimForWebWriter(scriptPrompt(loadConfig(), 'คืนที่นางตะเคียนร้องไห้', {}))
+  assert.equal(rules(unknown).length, 5)
+  assert.ok(unknown.length < 32_500, `ยาว ${unknown.length} ตัวอักษร (เพดานช่องพิมพ์ Gemini เว็บ)`)
+})

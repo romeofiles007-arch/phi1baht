@@ -11,7 +11,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadConfig, ROOT } from './lib/config.mjs'
 import { requireBridge, runJob } from './lib/bridge.mjs'
-import { topicsPrompt, scriptPrompt, parseTopics } from './lib/prompts.mjs'
+import { topicsPrompt, scriptPrompt, parseTopics, clipMinutes } from './lib/prompts.mjs'
 import { ensureProfile } from './lib/clip_profile.mjs'
 import { slugify } from '../extension/prompts.js'
 import { saveScript } from './lib/stage2.mjs'
@@ -101,6 +101,7 @@ if (command === 'topics') {
   console.log(`หัวข้อ: ${title}`)
   console.log(`narration: ${LANG_NAME[config.script.language]} · ${config.script.targetMinutes} นาที`)
   const profile = await ensureProfile(slugify(title), { title, genre: config.script.genre })
+  config.script.targetMinutes = clipMinutes(config.script.targetMinutes, profile?.category) // หมวดผี/ไสยศาสตร์อย่างน้อย 1.5 นาที
   const raw = await ask(scriptPrompt(config, title, profile), 'STAGE 2')
   const { slug, file, minutes, target, offTarget, problem } = saveScript(config, title, raw)
   console.log(`\n${file}`)
