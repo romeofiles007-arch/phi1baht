@@ -1,0 +1,153 @@
+// โครงเรื่องผี 8 จังหวะ · หักมุมแล้วต้องสยองขึ้น · คนชั่วต้องตายอย่างอนาถ · ของทุกชิ้นต้องได้ใช้
+//   node --test scripts/test-story-karma.mjs
+// ผู้ใช้ (12 ธ.ค. 2026): "โครงสร้างเรื่องเริ่มสะเปะสะปะมาก ไม่มีความน่ากลัว แถมยังงง บางเรื่องมีวัตถุเข้ามา
+// แต่ก็ไม่ได้สร้างประโยชน์อะไร … ตัดจบแบบดื้อๆ … อยากให้คนทำชั่วตายอย่างอนาถ ไม่ใช่แค่ไปขอโทษแล้วจบกัน"
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import {
+  scriptPrompt, STORY_STRUCTURE, HORROR_TWIST, KARMA_DEATH, DRAMA_KARMA, SETUP_PAYOFF, STORY_EXAMPLES, STORY_CRAFT,
+  storyShapeRule, villainSurvives, needsKarmaDeath, scareRule, productRule, lacksReveal, CATEGORIES,
+} from '../extension/prompts.js'
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+const BLUEPRINT = read('extension/VDO Concept.txt')
+const promptFor = (category) => scriptPrompt(BLUEPRINT, 'คืนที่นางบัวกลับมาเอากำไล', { language: 'th', targetMinutes: 1, profile: { category, scare: 'medium' }, engage: false })
+
+test('หมวดผีและไสยศาสตร์: ได้โครง 8 จังหวะ หักมุมสยอง และตายอนาถ', () => {
+  for (const id of ['ghost', 'saiyasat']) {
+    const p = promptFor(id)
+    for (const rule of [STORY_STRUCTURE, HORROR_TWIST, KARMA_DEATH, SETUP_PAYOFF]) assert.ok(p.includes(rule), `${id}: ต้องมี ${rule.slice(0, 30)}`)
+    assert.ok(!p.includes(DRAMA_KARMA), `${id}: ไม่ใช้กฎของหมวดชีวิตสอนใจ`)
+  }
+})
+
+test('หมวดชีวิตสอนใจ: กรรมถึงที่สุดแบบไม่มีผี · นิทานกับตลก: ไม่บังคับให้ใครตาย', () => {
+  const drama = promptFor('drama')
+  assert.ok(drama.includes(DRAMA_KARMA))
+  assert.ok(!drama.includes(KARMA_DEATH) && !drama.includes(STORY_STRUCTURE))
+  for (const id of ['folk', 'comedy']) {
+    const p = promptFor(id)
+    assert.ok(!p.includes(KARMA_DEATH) && !p.includes(DRAMA_KARMA), `${id}: ไม่บังคับให้ตาย`)
+    assert.ok(p.includes(SETUP_PAYOFF), `${id}: ของทุกชิ้นต้องได้ใช้ ใช้กับทุกหมวด`)
+  }
+  assert.match(storyShapeRule(null), /ถ้าเรื่องนี้เป็นหมวดผีไทยหรือไสยศาสตร์/, 'ไม่รู้หมวด = ใส่กฎผีแบบมีเงื่อนไข')
+  assert.deepEqual(CATEGORIES.filter((c) => needsKarmaDeath(c.id)).map((c) => c.id), ['ghost', 'saiyasat', 'drama'])
+  assert.equal(needsKarmaDeath(null), false)
+})
+
+test('โครง 8 จังหวะ: ครบทุกจังหวะ มีจำนวนบรรทัด ของชิ้นเดียวกลับมาตอนจบ', () => {
+  for (const beat of ['① **เปิดเรื่อง', '② **บาป', '③ **ของกับคำเตือน', '④ **ผีเริ่มทวง', '⑤ **ทวงหนักขึ้น', '⑥ **หักมุมสยอง', '⑦ **ตายอนาถตามกรรม', '⑧ **ประโยคปิด']) {
+    assert.ok(STORY_STRUCTURE.includes(beat), `ต้องมีจังหวะ ${beat}`)
+  }
+  assert.match(STORY_STRUCTURE, /ของชิ้นนี้กลับมาเป็นตัวฆ่าหรือตัวเฉลยตอนจบ/)
+  assert.match(STORY_STRUCTURE, /ห้ามเพิ่มตัวละครหรือของใหม่/)
+  assert.match(STORY_STRUCTURE, /ตัวละครที่มีชื่อไม่เกิน 3 คน/)
+})
+
+test('หักมุม: ต้องสยองขึ้น ห้ามหักมุมที่ทำให้เบาลง (แบบบทที่ล้มจริง)', () => {
+  assert.match(HORROR_TWIST, /ห้ามหักมุมให้เบาลง/)
+  for (const soft of ['ผีมาเตือนหรือมาช่วย', 'ที่แท้เป็นคนแกล้ง', 'ผีลอยผ่านไปเอาคนอื่นแทน']) assert.ok(HORROR_TWIST.includes(soft), `ต้องห้าม ${soft}`)
+  // กฎเดิมยกตัวอย่าง "ผีไม่ได้มาทวงแต่มาเตือน" เป็นจุดพลิกที่ดี — ต้องไม่เหลือแล้ว
+  assert.ok(!STORY_CRAFT.includes('ผีไม่ได้มาทวงแต่มาเตือน'))
+  assert.ok(!STORY_EXAMPLES.includes('ผีที่มาเตือน'))
+})
+
+test('ตายอนาถ: ห้ามจบแค่ขอโทษ · ตายสะท้อนบาป · ยังอยู่ในกติกาความรุนแรง', () => {
+  assert.match(KARMA_DEATH, /ห้ามจบแค่ขอโทษ/)
+  assert.match(KARMA_DEATH, /ตายด้วยวิธีที่สะท้อนบาปของตัวเอง/)
+  assert.match(KARMA_DEATH, /ภาพสุดท้ายที่จำติดตา/)
+  assert.match(KARMA_DEATH, /ไม่ใช่ด้วยบาดแผล/)
+  assert.match(KARMA_DEATH, /ห้ามไส้ ห้ามแผลเปิด/)
+  // ระดับความสยองทุกระดับต้องไม่สั่ง "หนีรอด/สำนึกผิด" เป็นตอนจบอีก
+  for (const lv of ['light', 'medium', 'strong']) {
+    const rule = scareRule(lv, 'ghost')
+    assert.ok(!/หนีรอดหวุดหวิด|สำนึกผิด\)/.test(rule), `${lv}: ยังสั่งให้คนชั่วรอด`)
+    assert.match(rule, /ตาย/, `${lv}: ต้องบอกว่าคนทำผิดตาย`)
+    assert.match(rule, /ห้ามบาดแผลเปิด/, `${lv}: กติกาความรุนแรงยังอยู่`)
+  }
+  // ระดับกลางเคยสั่ง "ตาโปน ฟันแหลม ผมกระเซิง" ซึ่งชนกับกฎห้ามสำนวนสำเร็จรูป
+  assert.ok(!/ตาโปน|ฟันแหลม|ผมกระเซิง/.test(scareRule('medium', 'ghost')))
+})
+
+test('ของทุกชิ้นต้องได้ใช้ · สินค้าโผล่แล้วต้องมีผลในฉาก', () => {
+  assert.match(SETUP_PAYOFF, /ของสำคัญชิ้นเดียว/)
+  assert.match(SETUP_PAYOFF, /ถ้าตัดของชิ้นนั้นออกแล้วเรื่องไม่เปลี่ยน ห้ามเอ่ยถึง/)
+  assert.match(productRule({ name: 'ไฟส่องกบ', enabled: true }), /ทุกครั้งที่สินค้าโผล่ต้องมีผลในฉากนั้นทันที/)
+})
+
+test('ตัวอย่างหมวดผี: คนชั่วตาย ผ่านตัวจับของตัวเอง', () => {
+  const block = STORY_EXAMPLES.split(/\nตัวอย่าง \d/)[1]
+  const story = block.split('\n').slice(1).map((l) => l.replace(/\s*←.*$/, '').trim()).filter(Boolean)
+  const text = [...story, ...story].join('\n')
+  assert.equal(villainSurvives(text), false)
+  assert.equal(lacksReveal(text), false)
+})
+
+// บทที่ล้มจริง 12 ธ.ค. 2026 (projects/ผีตายทั้งกลม…) — สารภาพแล้วคืนนา จบแค่นั้น
+const CONFESSED = `กลางทุ่งนา... ผีตายทั้งกลมยืนอยู่หลังคนวัดที่
+ทิดมั่นจ้างช่างมาวัดนาเพื่อขายให้นายทุน
+ทั้งที่แอบย้ายหลักเขตโกงที่นาของน้องสาวที่ตายไป
+ช่างเห็นหญิงท้องแก่ยืนใต้ต้นมะขามคู่
+ตรงกิ่งไม้มีเศษผ้าถุงผูกอยู่
+แต่ทิดมั่นกลับมองไม่เห็นใคร
+ตกดึก... หลักเขตล้มลงเอง
+ทิดมั่นรีบออกไปปักใหม่
+พอเงยหน้า... ผีน้องสาวยืนจ้องอยู่ตรงหน้า
+"พี่ลืมแล้วหรือ... นั่นคือนาของแม่"
+ที่แท้นางไม่ได้มาทวงนาของตัวเอง
+แต่มาทวงนาของแม่ที่ยังมีชีวิตอยู่
+ผ้าถุงนั้นคือเครื่องหมายแบ่งเขตเดิม
+รุ่งเช้าทิดมั่นสารภาพต่อหน้าญาติ
+ยอมคืนเงินนายทุนและคืนที่นาให้แม่
+หลักเขตย้ายได้... แต่ความผิดย้ายหนีไม่ได้`
+
+// บทที่ล้มจริง (projects/คืนที่ผีโพงลอย…) — ผีลอยผ่านไปหาเจ้าหนี้ คนชั่วแค่โดนจับ · ประโยคปิดมีคำว่า "คนตาย"
+const ARRESTED = `เที่ยงคืน... ผีโพงลอยอยู่เหนือหลุมศพ
+ทิดเพ็งแอบขุดทองของเศรษฐีที่ตายไป
+หวังเอาไปไถ่ที่นาก่อนถูกยึด
+ยายเฒ่าเคยเตือนว่า...
+"ผีโพงจะตามกลิ่นทองของคนตาย"
+พอเปิดหีบ... แสงเขียวก็ลอยต่ำลง
+เขาคว้าทองวิ่งหนีขึ้นถนน
+เพ็งโยนทองทิ้งเพื่อเอาชีวิตรอด
+แต่มันกลับลอยผ่านเขาไป
+ตรงไปหาเจ้าหนี้หลังพุ่มไม้
+ที่แท้เจ้าหนี้แอบขุดทองไปก่อนแล้ว
+รุ่งเช้าทั้งคู่ถูกจับฐานขโมยทอง
+เพ็งเสียทั้งที่นา... และอิสรภาพ
+ความโลภพาคนเป็น... ไปแย่งสมบัติคนตาย`
+
+const DIED = `เสียงหลักเขตกระแทกดินดังทั้งคืน
+ทิดมั่นย้ายหลักเขตโกงนาของน้องสาวที่เพิ่งตาย
+แม่ตาบอดได้แต่ลูบหลักไม้แล้วร้องไห้
+"ย้ายหลักของคนตาย... หลักจะตามไปปักบนอกเอ็ง"
+คืนที่สาม หลักเขตกลับมาปักหน้าเรือนเอง
+ทิดมั่นถอนทิ้งทุกเช้า แต่มันกลับมาทุกคืน
+ที่จริงคนที่ช่วยเขาตอกหลักทุกคืนคือน้องสาวเอง
+รุ่งเช้า ชาวบ้านเจอทิดมั่นตายตาค้างกลางนา
+มือทั้งสองยังกำหลักเขตแน่น ไม่มีใครแกะออก
+หลักที่ย้ายด้วยความโลภ... ปักลงบนหลุมของคนย้ายเอง`
+
+test('villainSurvives: จับบทที่ล้มจริง · บทที่คนชั่วตายผ่าน', () => {
+  assert.equal(villainSurvives(CONFESSED), true, 'สารภาพแล้วคืนนา ต้องโดนจับ')
+  assert.equal(villainSurvives(ARRESTED), true, 'แค่โดนจับ ต้องโดนจับ แม้ประโยคปิดจะมีคำว่า "คนตาย"')
+  assert.equal(villainSurvives(DIED), false)
+  assert.equal(villainSurvives('ตีสอง... ไฟดับ\nทิดมั่นสะดุ้งตื่น'), false, 'เศษบทไม่ตัดสิน')
+  // ขอขมาได้ ถ้าสายเกินไปแล้วตายอยู่ดี
+  assert.equal(villainSurvives(DIED.replace('มือทั้งสองยังกำหลักเขตแน่น ไม่มีใครแกะออก', 'เขาขอขมาจนเสียงแหบ... แต่สายไปแล้ว\nมือทั้งสองยังกำหลักเขตแน่น ไม่มีใครแกะออก')), false)
+})
+
+test('autopilot ขอเขียนใหม่เมื่อคนชั่วรอด (เฉพาะหมวดที่ต้องตาย · รอบสุดท้ายยอมรับ)', () => {
+  const src = read('pipeline/autopilot.mjs')
+  assert.match(src, /if \(needsKarmaDeath\(profile\?\.category\) && villainSurvives\(text\) && attempt < 3\)/)
+  assert.match(src, /คนชั่วต้องตายอย่างอนาถ/)
+})
+
+test('Blueprint: โครง 8 จังหวะ และคนทำชั่วต้องตาย ตรงกับคำสั่งเขียนบท', () => {
+  assert.match(BLUEPRINT, /โครงเรื่องผี 8 จังหวะ/)
+  assert.match(BLUEPRINT, /คนทำชั่วต้องตายอย่างอนาถ/)
+  assert.match(BLUEPRINT, /ของทุกชิ้นที่เอ่ยถึงต้องได้ใช้/)
+  assert.match(BLUEPRINT, /ห้ามหักมุมให้โล่งใจ/)
+  assert.match(BLUEPRINT, /V1 ผี 1 บาท/, 'ยังเป็น Blueprint รุ่นเดิม (BLUEPRINT_MARK)')
+})

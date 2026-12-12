@@ -23,7 +23,7 @@ import { join, dirname, basename } from 'node:path'
 import { loadConfig, projectDir, slugify, ROOT } from './lib/config.mjs'
 import { bgmFor, bgmMode, bgmDb } from './lib/bgm.mjs'
 import { requireBridge, runJob } from './lib/bridge.mjs'
-import { scriptPrompt, scoredTopicsPrompt, parseScoredTopics, opensWithHaveYouEver, endsWithLecture, endsCliffhanger, endsGeneric, tellsAsYou, lacksReveal, stockPhrases } from './lib/prompts.mjs'
+import { scriptPrompt, scoredTopicsPrompt, parseScoredTopics, opensWithHaveYouEver, endsWithLecture, endsCliffhanger, endsGeneric, tellsAsYou, lacksReveal, stockPhrases, villainSurvives, needsKarmaDeath } from './lib/prompts.mjs'
 import { saveScript, loadScript, scriptProblem } from './lib/stage2.mjs'
 import { shotlistFiles, readRounds, resetRounds, mergeRounds, saveRound, nextRoundPrompt } from './lib/shotlist.mjs'
 import { collectImages } from './lib/shotfile.mjs'
@@ -507,6 +507,13 @@ async function scriptDepartment() {
     if (lacksReveal(text) && attempt < 3) {
       console.warn('   บทไม่ได้เฉลยเป็นคำพูดในช่วงท้าย (ดูจบแล้วงง) — ขอเขียนใหม่ให้เฉลยชัด')
       feedback = '\n\n⚠️ บทรอบก่อนตัดจบแบบงงๆ — ช่วงท้ายไม่มีบรรทัดไหนบอกตรงๆ ว่าใครคือต้นเหตุ มาทำไม และเบาะแสที่ปูไว้หมายถึงอะไร เขียนบทใหม่ทั้งหมดให้ช่วงท้ายครบ 3 ส่วนตามหัวข้อ "เฉลยแล้วต้องเข้าใจ": ① เฉลยเป็นคำพูดตรงๆ 2–3 บรรทัด ② ผลลัพธ์ของตัวเอก 2–3 บรรทัด ③ ประโยคปิดสอนใจ 1 ประโยคที่เป็นข้อคิดของเรื่อง — ห้ามเฉลยด้วยภาพลอยๆ หรือคำสั่งของผีแล้วจบ'
+      continue
+    }
+    // ผู้ใช้ (12 ธ.ค. 2026): "อยากให้คนทำชั่วตายอย่างอนาถ ไม่ใช่แค่ไปขอโทษแล้วจบกัน" — บทผีตายทั้งกลมจบที่ทิดมั่นสารภาพแล้วคืนนา
+    // บทผีโพงจบที่ทิดเพ็งโดนจับ · ใช้กับหมวดผี ไสยศาสตร์ และชีวิตสอนใจ · รอบสุดท้ายยอมรับ ไม่ให้งานผลิตค้าง
+    if (needsKarmaDeath(profile?.category) && villainSurvives(text) && attempt < 3) {
+      console.warn('   คนทำชั่วในบทไม่ตาย (จบที่ขอโทษ สารภาพ คืนของ หรือถูกจับ) — ขอเขียนใหม่ให้รับกรรมถึงที่สุด')
+      feedback = '\n\n⚠️ บทรอบก่อนให้คนทำชั่วรอด — จบแค่ขอโทษ สารภาพ คืนของ ถูกจับ หรือผีไปเอาคนอื่นแทน ซึ่งห้ามทำ เขียนบทใหม่ทั้งหมดตามโครงเรื่อง 8 จังหวะ: หักมุมต้องทำให้เรื่องน่ากลัวขึ้น แล้วคนทำชั่วต้องตายอย่างอนาถด้วยวิธีที่สะท้อนบาปของตัวเอง ตามหัวข้อ "คนชั่วต้องตายอย่างอนาถ" (หมวดชีวิตสอนใจตาม "คนทำชั่วต้องรับกรรมถึงที่สุด") จบด้วยภาพที่ชาวบ้านเจอที่จำติดตา — อนาถด้วยความน่ากลัว ไม่ใช่ด้วยบาดแผล'
       continue
     }
     // ผู้ใช้ (23 พ.ย. 2026): "เนื้อเรื่องมันวกวนมากเลย ดูแล้วไม่ค่อยเข้าใจ" — 5 คลิปแรกใช้ "ตาโปน ฟันแหลม"

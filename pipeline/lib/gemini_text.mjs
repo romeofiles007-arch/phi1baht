@@ -133,11 +133,26 @@ export const writerOf = (config) => (WRITERS[config?.script?.writer] ? config.sc
  * ตัดส่วนกำกับภาพของ Blueprint (OUTPUT 4 ภาพปก + OUTPUT 5 ภาพ ~11,000 ตัวอักษร) ออกจาก prompt ที่ส่งให้ Gemini เว็บ
  * ช่องพิมพ์ของ Gemini เว็บรับได้ ~32,500 ตัวอักษร (เกินถูกตัดทิ้งเงียบๆ) — prompt บท 33k / หัวข้อ 37k เกินพอดี
  * ขั้นคิดหัวข้อและเขียนบทไม่ได้ใช้ส่วนภาพ ตัดแล้วเหลือ ~22k / ~26k · หาหัวข้อไม่เจอ = ส่งทั้งก้อนตามเดิม
+ * ขั้นเขียนบทตัดมุมชื่อเรื่องกับ STAGE 1 ด้วย (ขั้นหัวข้อยังต้องใช้ จึงตัดเฉพาะ prompt ที่สั่ง "ทำ STAGE 2")
  */
 export function trimForWebWriter(prompt) {
-  const text = String(prompt)
-  const start = text.indexOf('### OUTPUT 4 —')
+  let text = String(prompt)
+  // OUTPUT 3 (Timecode Map ระบบทำเอง) ถึงก่อน "สูตร Hook" — ไม่ใช้ทั้งขั้นหัวข้อและขั้นบท
+  const start = text.indexOf('### OUTPUT 3 —')
   const end = text.indexOf('## 4. สูตร Hook')
   if (start < 0 || end <= start) return text
-  return `${text.slice(0, start)}(ส่วน OUTPUT 4–5 เรื่องภาพปกและภาพประกอบ ตัดออก — ขั้นนี้ไม่ใช้)\n\n---\n\n${text.slice(end)}`
+  text = `${text.slice(0, start)}(ส่วน OUTPUT 3–5 เรื่อง timecode ภาพปกและภาพประกอบ ตัดออก — ขั้นนี้ไม่ใช้)\n\n---\n\n${text.slice(end)}`
+  // ขั้นเขียนบท: มุมชื่อเรื่องกับ STAGE 1 (ตารางหัวข้อ) ไม่ใช้ — 12 ธ.ค. 2026 โครงเรื่องผี 8 จังหวะทำให้บทหมวดผีเกินช่อง
+  const angles = text.indexOf('### 🔥 PROVEN VIRAL TOPIC ANGLES')
+  const stage2 = text.indexOf('### STAGE 2 —')
+  if (text.includes('ทำ STAGE 2') && angles >= 0 && stage2 > angles) {
+    text = `${text.slice(0, angles)}(ส่วนชื่อเรื่องและ STAGE 1 ตัดออก — ขั้นนี้เขียนบท)\n\n${text.slice(stage2)}`
+  }
+  // ขั้นเขียนบท: กฎทอง 2–5 และ 7–8 เป็นเรื่องภาพล้วน (Style Bible @TAG ชื่อไฟล์ ภาพละจังหวะ ไม่มีตัวหนังสือ การตัดภาพ)
+  for (const [from, to] of [['**กฎ 2 —', '**กฎ 6 —'], ['**กฎ 7 —', '**กฎ 9 —']]) {
+    const a = text.indexOf(from)
+    const b = text.indexOf(to)
+    if (text.includes('ทำ STAGE 2') && a >= 0 && b > a) text = `${text.slice(0, a)}(กฎเรื่องภาพ ตัดออก — ขั้นนี้เขียนบท)\n\n${text.slice(b)}`
+  }
+  return text
 }
