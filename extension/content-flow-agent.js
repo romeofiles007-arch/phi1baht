@@ -325,12 +325,28 @@ const projectHref = () => {
   } catch { return location.href }
 }
 
+function projectsTab() {
+  return $$('button, [role="tab"]').find((b) => visible(b) &&
+    /^(?:grid_view\s*)?(?:Projects|โปรเจ็กต์|โปรเจกต์|โครงการ)$/i.test(text(b)))
+}
+
 async function openProject() {
   // หน้าเปิดดู/แก้ภาพค้างอยู่ → ไม่มีทั้งปุ่มบัญชี Google และช่องพิมพ์ของโปรเจกต์ให้หา
   // บอกสาเหตุจริงตรงนี้ แทนที่จะไปล้มตอนอ่านบัญชีไม่ได้แล้วถูกเข้าใจว่าโควต้าหมด
   if (inProjectSubview()) throw new Error('หน้า Flow ค้างอยู่ที่หน้าเปิดดู/แก้ภาพของโปรเจกต์ — กดย้อนกลับ (หรือ Done) บนหน้า Flow ให้กลับหน้าโปรเจกต์ แล้วกดทำต่อ')
   if (/\/project\//.test(location.pathname)) return
-  const btn = await waitFor(SEL.newProject, { timeout: 30_000, label: 'ปุ่ม New project / โปรเจ็กต์ใหม่' })
+  // Flow opens on Quick Flows; switch to Projects once while the list loads.
+  let switched = false
+  const btn = await waitFor(() => {
+    const create = SEL.newProject()
+    if (create) return create
+    const tab = !switched && projectsTab()
+    if (tab && tab.getAttribute('aria-selected') !== 'true') {
+      switched = true
+      tab.click()
+    }
+    return null
+  }, { timeout: 30_000, label: 'ปุ่ม New project / โปรเจ็กต์ใหม่' })
   realClick(btn)
   await waitFor(() => /\/project\//.test(location.pathname), { timeout: 30_000, label: 'project ใหม่' })
   await waitFor(SEL.editor, { timeout: 30_000, label: 'ช่องพิมพ์ของ project' })
@@ -1386,7 +1402,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   // หน้าตรวจความพร้อม: เห็นปุ่ม New project หรืออยู่ใน project = ล็อกอินแล้ว · เห็นปุ่ม Sign in = ยัง
   if (msg.type === 'PING') {
     const signIn = $$('a, button').some((el) => visible(el) && /^\s*sign in\s*$|เข้าสู่ระบบ/i.test(text(el)))
-    const inside = /\/project\//.test(location.pathname) || !!SEL.newProject()
+    const inside = /\/project\//.test(location.pathname) || !!SEL.newProject() || !!projectsTab()
     sendResponse({ ok: true, loggedIn: signIn ? false : inside ? true : null, url: location.href, running, translated: pageTranslated() })
     return
   }
