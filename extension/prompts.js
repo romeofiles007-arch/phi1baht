@@ -1,3 +1,5 @@
+import { aiInstructionsRule } from './ai-instructions.js'
+export { aiInstructionsRule } from './ai-instructions.js'
 /**
  * prompt ของขั้นหัวข้อ + บทพากย์ — ใช้ร่วมกันทั้งแผงข้างของ extension และ pipeline/ (Node)
  * จึงต้องเป็นฟังก์ชันล้วน ไม่แตะไฟล์หรือ API ของ Chrome — ผู้เรียกเป็นคนอ่าน Blueprint มาส่งให้
@@ -492,7 +494,7 @@ function lang(code) {
 /** เติมบรรทัดว่างรอบกฎที่มีเนื้อหา · กฎว่าง = ไม่เติมอะไร */
 const block = (text) => (text ? `\n${text}\n` : '')
 
-export function topicsPrompt(blueprint, { titleLanguage = 'en', genre = 'mix', scare = 'medium' } = {}) {
+export function topicsPrompt(blueprint, { aiInstructions = '', titleLanguage = 'en', genre = 'mix', scare = 'medium' } = {}) {
   const title = lang(titleLanguage)
   const genres = pickGenres(genre)
   return `${blueprint}
@@ -505,7 +507,7 @@ export function topicsPrompt(blueprint, { titleLanguage = 'en', genre = 'mix', s
 ${genreRule(genres)}${block(scareRule(scare, genre, 'topics'))}
 ${STORY_TITLE_RULE}
 ห้ามมีคำนำ ห้ามมีคำอธิบาย ห้ามมีอะไรปิดท้ายนอกจากตาราง
-ตอบเป็นข้อความในแชตเท่านั้น อย่าสร้างไฟล์`
+ตอบเป็นข้อความในแชตเท่านั้น อย่าสร้างไฟล์${aiInstructionsRule(aiInstructions, "เลือกหัวข้อ")}`
 }
 
 /**
@@ -639,7 +641,7 @@ export function pickThemes(genres = 5, recent = []) {
  * STAGE 1 แบบมีคะแนน — ให้ ChatGPT ให้คะแนนแต่ละหัวข้อ เพื่อเลือกเองหรือให้ระบบเลือกอันที่ดีที่สุด
  * avoid = ชื่อเรื่องที่ทำไปแล้ว · seen = ชื่อที่เคยเสนอแล้ว · themes มาจาก pickThemes (มีหมวดของแต่ละข้อติดมา)
  */
-export function scoredTopicsPrompt(blueprint, { titleLanguage = 'th', minutes = 1, avoid = [], seen = [], genre = 'mix', themes = pickThemes(pickGenres(genre)), scare = 'medium', insights = '' } = {}) {
+export function scoredTopicsPrompt(blueprint, { aiInstructions = '', titleLanguage = 'th', minutes = 1, avoid = [], seen = [], genre = 'mix', themes = pickThemes(pickGenres(genre)), scare = 'medium', insights = '' } = {}) {
   const title = lang(titleLanguage)
   const genres = themes?.length && themes.every((t) => t.genre) ? themes.map((t) => t.genre) : pickGenres(genre)
   return `${blueprint}
@@ -667,7 +669,7 @@ ${insightsRule(insights, 'topics')}ให้คะแนนแต่ละหั
 | # | Video Title | Genre | Theme | Hook | Search | Visual | Score | Why |
 |---|---|---|---|---|---|---|---|---|
 
-ห้ามมีคำนำหรือคำอธิบายนอกตาราง ตอบเป็นข้อความในแชตเท่านั้น อย่าสร้างไฟล์`
+ห้ามมีคำนำหรือคำอธิบายนอกตาราง ตอบเป็นข้อความในแชตเท่านั้น อย่าสร้างไฟล์${aiInstructionsRule(aiInstructions, "เลือกและให้คะแนนหัวข้อ")}`
 }
 
 /** หัวตาราง → ตำแหน่งคอลัมน์ { title, genre, theme, hook, search, visual, score, why } (ไม่มีคอลัมน์ไหน = ไม่มี key) */
@@ -1281,7 +1283,7 @@ export function parseProductPick(text, count = 0) {
   }
 }
 
-export function scriptPrompt(blueprint, title, { language = 'th', targetMinutes = 1, wordsPerMinute = 150, profile = null, theme = null, engage = true, scare = 'medium', product = null, insights = '' } = {}) {
+export function scriptPrompt(blueprint, title, { aiInstructions = '', language = 'th', targetMinutes = 1, wordsPerMinute = 150, profile = null, theme = null, engage = true, scare = 'medium', product = null, insights = '' } = {}) {
   targetMinutes = clipMinutes(targetMinutes, profile?.category)
   const vo = lang(language)
   return `${blueprint}
@@ -1323,7 +1325,7 @@ ${insightsRule(insights, 'script')}ข้อกำหนดของ output — 
 - 1 บรรทัด = 1 ช่วงลมหายใจ (6-14 คำ) เป็นประโยคพูดที่ครบความ ไม่ห้วน
 - ใช้ ... แทนช่วงพักสั้น, เว้นบรรทัดว่างแทนการขึ้นบทใหม่
 - ห้ามใส่ [pause] marker ใดๆ
-- ${vo.person}${engage ? `\n${engageRule(language)}` : ''}${language === 'th' ? `\n${READINGS_RULE}` : ''}`
+- ${vo.person}${engage ? `\n${engageRule(language)}` : ''}${language === 'th' ? `\n${READINGS_RULE}` : ''}${aiInstructionsRule(aiInstructions, "เขียนบท")}`
 }
 
 // ป้ายหัวบทที่ ChatGPT ชอบแถมบนสุด แม้สั่งห้ามแล้ว: "บทพากย์ 1 นาที — ชื่อเรื่อง", "สคริปต์:", "Narration:"

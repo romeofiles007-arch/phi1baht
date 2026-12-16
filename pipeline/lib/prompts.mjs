@@ -44,14 +44,14 @@ export function blueprint(config) {
 export const clipScare = (config) => shared.resolveScare(process.env.CLIP_SCARE || config.script?.scare)
 
 export function topicsPrompt(config) {
-  return shared.topicsPrompt(blueprint(config), { titleLanguage: config.script.titleLanguage, genre: config.script.genre, scare: clipScare(config) })
+  return shared.topicsPrompt(blueprint(config), { aiInstructions: config.script.aiInstructions, titleLanguage: config.script.titleLanguage, genre: config.script.genre, scare: clipScare(config) })
 }
 
 export const { parseScoredTopics } = shared
 
 /** หัวข้อพร้อมคะแนน — ชื่อหัวข้อใช้ภาษาเดียวกับเสียงพากย์ของคลิป */
 export function scoredTopicsPrompt(config, { avoid = [], seen = [], themes, insights = '' } = {}) {
-  return shared.scoredTopicsPrompt(blueprint(config), { titleLanguage: config.script.language, minutes: config.script.targetMinutes, avoid, seen, genre: config.script.genre, scare: clipScare(config), themes: themes ?? shared.pickThemes(shared.pickGenres(config.script.genre), recentThemes()), insights })
+  return shared.scoredTopicsPrompt(blueprint(config), { aiInstructions: config.script.aiInstructions, titleLanguage: config.script.language, minutes: config.script.targetMinutes, avoid, seen, genre: config.script.genre, scare: clipScare(config), themes: themes ?? shared.pickThemes(shared.pickGenres(config.script.genre), recentThemes()), insights })
 }
 
 /** profile = โปรไฟล์ของคลิป (หมวด + ลายเส้น + ระดับความสยอง) จาก clip_profile.mjs — ไม่มี = ให้ ChatGPT ดูหมวดจากชื่อเรื่อง */
@@ -93,7 +93,7 @@ ${WORLD_RICHNESS_RULE}
 ${bodyStyleRule(activeCharacter(slug), readProfile(slug))}${shared.categoryRule(readProfile(slug), 'image') ? `\n${shared.categoryRule(readProfile(slug), 'image')}` : ''}
 - Env ต้องเป็นฉากที่มีรายละเอียดตาม BACKGROUNDS ใน Style Bible (สถานที่ + ของประกอบฉาก 3–6 ชิ้น + แสง/บรรยากาศ + โทนสี) ห้ามเขียนแค่ "พื้นหลังสีเรียบ"
 - แสงและโทนสีของ Env เลือกตาม COLOR MOOD ใน Style Bible ให้ตรงอารมณ์ของบรรทัดนั้น โดยใช้ชุดสีของหมวดคลิป (COLOR PALETTE) — ทุกภาพลงสีเต็ม
-${imageLanguageRule(clipLanguage(config, slug))}${block(productShotRule(clipProduct(config)))}`
+${imageLanguageRule(clipLanguage(config, slug))}${block(productShotRule(clipProduct(config)))}${shared.aiInstructionsRule(config.script.aiInstructions, "กำกับภาพ")}`
 }
 
 const block = (text) => (text ? `\n${text}` : '')
@@ -304,7 +304,7 @@ ${shared.categoryColorRule(profile?.category)}
 
 ${agentBrief}
 
-ย้ำ: ทุกภาพลงสีเต็ม ห้ามขาวดำ/โทนเทา · ภาพในเรื่อง (SHOT LIST) ห้ามมีตัวหนังสือ ลูกโป่งคำพูด คำเสียงประกอบ ป้าย ป้ายชื่อ @TAG หรือชื่อตัวละครในภาพเด็ดขาด (ซับไตเติลใส่ตอนตัดต่อ) — ตัวหนังสือมีได้เฉพาะภาพปก (COVER) ตามที่ปกสั่งไว้เท่านั้น`
+ย้ำ: ทุกภาพลงสีเต็ม ห้ามขาวดำ/โทนเทา · ภาพในเรื่อง (SHOT LIST) ห้ามมีตัวหนังสือ ลูกโป่งคำพูด คำเสียงประกอบ ป้าย ป้ายชื่อ @TAG หรือชื่อตัวละครในภาพเด็ดขาด (ซับไตเติลใส่ตอนตัดต่อ) — ตัวหนังสือมีได้เฉพาะภาพปก (COVER) ตามที่ปกสั่งไว้เท่านั้น${shared.aiInstructionsRule(config.script.aiInstructions, "วาดภาพ")}`
 }
 
 /** แยก shot list ออกจาก OUTPUT 5 แล้วจับคู่กับช่อง shot ที่เราคำนวณไว้ */
