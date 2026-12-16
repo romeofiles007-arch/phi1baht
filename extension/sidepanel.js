@@ -1,3 +1,4 @@
+import { CUSTOM_GENRE_LABEL, bindCustomGenre } from './custom-category.js'
 import { createAiInstructions, applyAiInstructions } from './ai-instructions.js'
 import { createScriptEditor } from './script-editor.js'
 /**
@@ -223,7 +224,7 @@ async function writeScript() {
   $('scriptRawBox').hidden = true
   S.minutes = Math.min(60, Math.max(1, Number($('minutes').value) || 1))
   // สินค้าในเรื่อง (ตัวทดลอง) — ส่งไปเฉพาะตอนเปิดใช้และมีชื่อสินค้าแล้ว ไม่งั้นบทไม่ต้องรู้เรื่องสินค้าเลย
-  const opts = { language: S.language, targetMinutes: S.minutes, wordsPerMinute: WORDS_PER_MINUTE, engage: clip?.engage !== 'off', scare: S.scare ?? resolveScare(clip?.scare), product: clip?.product?.enabled && clip.product.name ? clip.product : null }
+  const opts = { genre: S.genre, language: S.language, targetMinutes: S.minutes, wordsPerMinute: WORDS_PER_MINUTE, engage: clip?.engage !== 'off', scare: S.scare ?? resolveScare(clip?.scare), product: clip?.product?.enabled && clip.product.name ? clip.product : null }
   try {
     const text = await withBusy('scriptStatus', 'ChatGPT กำลังเขียนบท (บทยาว ใช้เวลาหลายนาที)', async () =>
       askChatGPT(scriptPrompt(await blueprint(), S.selected.title, opts)),
@@ -265,7 +266,7 @@ $('downloadScript').addEventListener('click', () => {
 
 // ── โปรแกรมในเครื่อง (bridge) ──
 async function api(app, path, body) {
-  if (body && ['/api/autopilot', '/api/autopilot/from-script', '/api/topics', '/api/script', '/api/shotlist/start'].includes(path)) await aiNotes.flush()
+  if (body && ['/api/autopilot', '/api/autopilot/from-script', '/api/topics', '/api/script', '/api/shotlist/start', '/api/production/start', '/api/production/resume'].includes(path)) await aiNotes.flush()
   const res = await fetch(`${app.url}${path.slice(1)}`, {
     method: body ? 'POST' : 'GET',
     headers: { 'content-type': 'application/json', 'x-bridge-token': app.token },
@@ -1653,6 +1654,7 @@ function renderTopicMode() {
   applyCategoryTheme(S.genre)
   $('topicGenre').disabled = busy || localBusy()
   $('topicGenre').value = categoryGenre(S.genre)
+  customGenre.render()
   $('topicAutoHint').hidden = mode !== 'auto'
   $('autoTitleBox').hidden = mode === 'auto' && !autoRunning
   $('suggestTopics').disabled = busy || localBusy()
@@ -1693,12 +1695,13 @@ function renderTopicMode() {
 }
 
 // ── แนวคลิป: สุ่มหลากหลาย หรือเจาะแนวเดียว ──
-for (const g of ['mix', ...GENRES]) {
+for (const g of ['mix', ...GENRES, 'custom']) {
   const label = g === 'mix' ? 'คละทั้ง 5 หมวด' : g
-  $('topicGenre').append(Object.assign(document.createElement('option'), { value: g, textContent: label }))
+  $('topicGenre').append(Object.assign(document.createElement('option'), { value: g, textContent: g === 'custom' ? CUSTOM_GENRE_LABEL : label }))
 }
 /** บันทึกหมวดที่เลือกลงตั้งค่าในเครื่อง — ผลิตต่อเนื่องใช้หมวดนี้ */
 const syncGenre = async () => api(await localApp(), '/api/clip-settings', { genre: categoryGenre(S.genre) }).catch(() => null)
+const customGenre = bindCustomGenre({ select: $('topicGenre'), hint: $('customGenreHint'), input: $('aiInstructions'), box: $('aiInstructionsBox'), notesHint: $('aiInstructionsHint'), notesLabel: $('aiInstructionsLabel') })
 $('topicGenre').addEventListener('change', async () => {
   S.genre = $('topicGenre').value
   applyCategoryTheme(S.genre)

@@ -20,7 +20,7 @@ const profileFile = (slug) => join(refDir(slug), 'profile.json')
  */
 export function migrateProfile(profile) {
   if (!profile) return profile
-  if (!CATEGORIES.some((c) => c.id === profile.category)) profile.category = detectCategory(profile.title)
+  if (profile.category !== 'custom' && !CATEGORIES.some((c) => c.id === profile.category)) profile.category = detectCategory(profile.title)
   for (const old of ['narration', 'self', 'figure', 'monk', 'buddha', 'mood']) delete profile[old]
   return profile
 }
@@ -76,7 +76,7 @@ export function detectCategory(title) {
 export async function ensureProfile(slug, { title, genre, log = console.log } = {}) {
   let profile = readProfile(slug)
   if (!profile) {
-    const category = categoryOf(genre)?.id ?? detectCategory(title)
+    const category = genre === 'custom' || loadConfig().script.genre === 'custom' ? 'custom' : categoryOf(genre)?.id ?? detectCategory(title)
     // ระดับความสยอง: autopilot สุ่มไว้แล้วตอนคิดหัวข้อ (CLIP_SCARE) → หัวข้อ บท และภาพเป็นระดับเดียวกัน
     profile = { category, title, ...clipStyle(), scare: resolveScare(process.env.CLIP_SCARE || loadConfig().script?.scare), issue: nextIssueNumber() }
     saveProfile(slug, profile)

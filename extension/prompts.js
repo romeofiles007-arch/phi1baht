@@ -1,3 +1,4 @@
+import { customGenreRule, customTopicsPrompt, customScriptPrompt } from './custom-category.js'
 import { aiInstructionsRule } from './ai-instructions.js'
 export { aiInstructionsRule } from './ai-instructions.js'
 /**
@@ -120,6 +121,7 @@ export const resolveScare = (level, rand = Math.random) =>
 /** หมวดที่ใช้ระดับความสยอง — 'mix'/ว่าง = ยังไม่รู้หมวด นับว่าใช้ (อาจได้หัวข้อผี) */
 const SCARY = new Set(['ghost', 'saiyasat'])
 export const scareApplies = (category) => {
+  if (category === 'custom') return false
   const c = categoryOf(category)
   return !c || SCARY.has(c.id)
 }
@@ -434,6 +436,7 @@ export function categoryOf(value) {
  * อ่านหมวดของหัวข้อไม่ออก (ไม่มีคอลัมน์ Genre / ชื่อแปลก) = ผ่าน ตัดเฉพาะข้อที่บอกชัดว่าเป็นหมวดอื่น
  */
 export function topicInGenre(topic, genre) {
+  if (genre === 'custom') return true
   const want = categoryOf(genre)
   if (!want) return true
   const got = categoryOf(topic?.genre)
@@ -469,6 +472,7 @@ ${detail}
  * หมวดผี/ไสย ได้กฎระดับความสยองของคลิปติดไปด้วย (ทั้งบทและภาพ)
  */
 export function categoryRule(profile, stage = 'script') {
+  if (profile?.category === 'custom') return customGenreRule()
   const c = CATEGORIES.find((x) => x.id === profile?.category)
   if (!c) return ''
   const lines = [`**หมวดของคลิปนี้: ${c.name}** — ทำตาม "กฎหมวด ${c.name.match(/\d/)[0]}" ในหัวข้อหมวดคลิปของ Blueprint`]
@@ -495,6 +499,7 @@ function lang(code) {
 const block = (text) => (text ? `\n${text}\n` : '')
 
 export function topicsPrompt(blueprint, { aiInstructions = '', titleLanguage = 'en', genre = 'mix', scare = 'medium' } = {}) {
+  if (genre === 'custom') return customTopicsPrompt({ aiInstructions, languageName: lang(titleLanguage).name, scored: false })
   const title = lang(titleLanguage)
   const genres = pickGenres(genre)
   return `${blueprint}
@@ -642,6 +647,7 @@ export function pickThemes(genres = 5, recent = []) {
  * avoid = ชื่อเรื่องที่ทำไปแล้ว · seen = ชื่อที่เคยเสนอแล้ว · themes มาจาก pickThemes (มีหมวดของแต่ละข้อติดมา)
  */
 export function scoredTopicsPrompt(blueprint, { aiInstructions = '', titleLanguage = 'th', minutes = 1, avoid = [], seen = [], genre = 'mix', themes = pickThemes(pickGenres(genre)), scare = 'medium', insights = '' } = {}) {
+  if (genre === 'custom') return customTopicsPrompt({ aiInstructions, languageName: lang(titleLanguage).name, scored: true, minutes, avoid, seen, insights })
   const title = lang(titleLanguage)
   const genres = themes?.length && themes.every((t) => t.genre) ? themes.map((t) => t.genre) : pickGenres(genre)
   return `${blueprint}
@@ -1283,7 +1289,8 @@ export function parseProductPick(text, count = 0) {
   }
 }
 
-export function scriptPrompt(blueprint, title, { aiInstructions = '', language = 'th', targetMinutes = 1, wordsPerMinute = 150, profile = null, theme = null, engage = true, scare = 'medium', product = null, insights = '' } = {}) {
+export function scriptPrompt(blueprint, title, { genre = 'mix', aiInstructions = '', language = 'th', targetMinutes = 1, wordsPerMinute = 150, profile = null, theme = null, engage = true, scare = 'medium', product = null, insights = '' } = {}) {
+  if (genre === 'custom' || profile?.category === 'custom') return customScriptPrompt({ title, aiInstructions, languageName: lang(language).name, lengthRule: lengthTarget(language, targetMinutes, wordsPerMinute, paceOf(profile)), personRule: lang(language).person, engagementRule: engage ? engageRule(language) : '', readingsRule: language === 'th' ? READINGS_RULE : '' })
   targetMinutes = clipMinutes(targetMinutes, profile?.category)
   const vo = lang(language)
   return `${blueprint}

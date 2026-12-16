@@ -22,7 +22,7 @@ export const CATEGORY_THEMES = {
 }
 
 export const themeKey = value => categoryOf(value)?.id ?? 'mix'
-export const categoryGenre = value => categoryOf(value)?.name ?? 'mix'
+export const categoryGenre = value => value === 'custom' ? 'custom' : categoryOf(value)?.name ?? 'mix'
 export const themeForGenre = value => CATEGORY_THEMES[themeKey(value)] ?? CATEGORY_THEMES.ghost
 
 export function categoryThemeCss() {

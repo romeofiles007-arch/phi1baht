@@ -1,3 +1,4 @@
+import { customGenreRule } from '../../extension/custom-category.js'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { ROOT, loadConfig, slugify } from './config.mjs'
@@ -93,7 +94,7 @@ ${WORLD_RICHNESS_RULE}
 ${bodyStyleRule(activeCharacter(slug), readProfile(slug))}${shared.categoryRule(readProfile(slug), 'image') ? `\n${shared.categoryRule(readProfile(slug), 'image')}` : ''}
 - Env ต้องเป็นฉากที่มีรายละเอียดตาม BACKGROUNDS ใน Style Bible (สถานที่ + ของประกอบฉาก 3–6 ชิ้น + แสง/บรรยากาศ + โทนสี) ห้ามเขียนแค่ "พื้นหลังสีเรียบ"
 - แสงและโทนสีของ Env เลือกตาม COLOR MOOD ใน Style Bible ให้ตรงอารมณ์ของบรรทัดนั้น โดยใช้ชุดสีของหมวดคลิป (COLOR PALETTE) — ทุกภาพลงสีเต็ม
-${imageLanguageRule(clipLanguage(config, slug))}${block(productShotRule(clipProduct(config)))}${shared.aiInstructionsRule(config.script.aiInstructions, "กำกับภาพ")}`
+${imageLanguageRule(clipLanguage(config, slug))}${block(productShotRule(clipProduct(config)))}${config.script.genre === 'custom' ? customGenreRule() : ''}${shared.aiInstructionsRule(config.script.aiInstructions, "กำกับภาพ")}`
 }
 
 const block = (text) => (text ? `\n${text}` : '')
@@ -304,7 +305,7 @@ ${shared.categoryColorRule(profile?.category)}
 
 ${agentBrief}
 
-ย้ำ: ทุกภาพลงสีเต็ม ห้ามขาวดำ/โทนเทา · ภาพในเรื่อง (SHOT LIST) ห้ามมีตัวหนังสือ ลูกโป่งคำพูด คำเสียงประกอบ ป้าย ป้ายชื่อ @TAG หรือชื่อตัวละครในภาพเด็ดขาด (ซับไตเติลใส่ตอนตัดต่อ) — ตัวหนังสือมีได้เฉพาะภาพปก (COVER) ตามที่ปกสั่งไว้เท่านั้น${shared.aiInstructionsRule(config.script.aiInstructions, "วาดภาพ")}`
+ย้ำ: ทุกภาพลงสีเต็ม ห้ามขาวดำ/โทนเทา · ภาพในเรื่อง (SHOT LIST) ห้ามมีตัวหนังสือ ลูกโป่งคำพูด คำเสียงประกอบ ป้าย ป้ายชื่อ @TAG หรือชื่อตัวละครในภาพเด็ดขาด (ซับไตเติลใส่ตอนตัดต่อ) — ตัวหนังสือมีได้เฉพาะภาพปก (COVER) ตามที่ปกสั่งไว้เท่านั้น${config.script.genre === 'custom' ? customGenreRule() : ''}${shared.aiInstructionsRule(config.script.aiInstructions, "วาดภาพ")}`
 }
 
 /** แยก shot list ออกจาก OUTPUT 5 แล้วจับคู่กับช่อง shot ที่เราคำนวณไว้ */

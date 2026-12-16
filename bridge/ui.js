@@ -63,6 +63,7 @@ const UI_ASSETS = {
   '/assets/icons.js': ['icons.js', 'text/javascript; charset=utf-8'],
   '/assets/script-editor.js': ['script-editor.js', 'text/javascript; charset=utf-8'],
   '/assets/ai-instructions.js': ['ai-instructions.js', 'text/javascript; charset=utf-8'],
+  '/assets/custom-category.js': ['custom-category.js', 'text/javascript; charset=utf-8'],
   '/assets/app-icon.png': ['icons/icon-128.png', 'image/png'],
 }
 
@@ -925,7 +926,7 @@ export function createUi({ jobs, enqueue, lastPoll, token, port, json, readBody,
         const language = ['th', 'en'].includes(body.language) ? body.language : config.script.language
         const titleLanguage = ['th', 'en'].includes(body.titleLanguage) ? body.titleLanguage : (config.script.titleLanguage ?? language)
         const minutes = Number(body.minutes) > 0 ? Number(body.minutes) : config.script.targetMinutes
-        const genre = GENRES.includes(body.genre) ? body.genre : 'mix'
+        const genre = (body.genre === 'custom' || GENRES.includes(body.genre)) ? body.genre : 'mix'
         // ระดับความสยองที่แผงข้างใช้ตอนเสนอหัวข้อ (สุ่มไว้แล้ว) → บทเป็นระดับเดียวกับหัวข้อ · ไม่ส่ง = autopilot เลือกตามตั้งค่าคลิป
         const env = ['light', 'medium', 'strong'].includes(body.scare) ? { CLIP_SCARE: body.scare } : undefined
         const started = runner.start('autopilot', slug, { title, autoTopic, genre, language, titleLanguage, minutes, restartFrom, env })
@@ -1116,7 +1117,7 @@ export function createUi({ jobs, enqueue, lastPoll, token, port, json, readBody,
             if (['landscape', 'portrait'].includes(body.orientation)) c.render.orientation = body.orientation
             // ลายเส้น: ผี 1 บาทมีแบบเดียว (lemlabaht) ไม่มีให้เลือก — ค่า artStyle จากแผงรุ่นเก่าไม่มีผล
             // หมวดเนื้อหาที่เลือกในแผงข้าง — ผลิตต่อเนื่องใช้ค่านี้ (เดิมแผงข้างไม่ได้บันทึก ผลิตต่อเนื่องเลยไม่รู้หมวดที่เลือก)
-            if (body.genre === 'mix' || GENRES.includes(body.genre)) c.script.genre = body.genre
+            if (body.genre === 'mix' || (body.genre === 'custom' || GENRES.includes(body.genre))) c.script.genre = body.genre
             if (MOTION_PRESETS[body.motion]) c.render.motion = body.motion
             // ชวนคุยท้ายคลิป: 'on' (ค่าเริ่มต้น) | 'off' — ใช้กับบทที่เขียนหลังจากนี้
             if (['on', 'off'].includes(body.engage)) c.script.engage = body.engage === 'on'
@@ -1264,7 +1265,7 @@ export function createUi({ jobs, enqueue, lastPoll, token, port, json, readBody,
       if (req.method === 'POST' && path === '/api/topics') {
         const { titleLanguage, genre } = await readBody(req)
         const config = loadConfig()
-        if (GENRES.includes(genre)) config.script.genre = genre
+        if ((genre === 'custom' || GENRES.includes(genre))) config.script.genre = genre
         if (titleLanguage) {
           if (!['th', 'en'].includes(titleLanguage)) return json(res, 400, { error: 'ภาษาต้องเป็น th หรือ en' }), true
           config.script.titleLanguage = titleLanguage
