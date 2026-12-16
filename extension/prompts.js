@@ -440,7 +440,7 @@ export function topicInGenre(topic, genre) {
   const want = categoryOf(genre)
   if (!want) return true
   const got = categoryOf(topic?.genre)
-  return !got || got.id === want.id
+  return !!got && got.id === want.id
 }
 
 /** หมวดของแต่ละหัวข้อ: ระบุหมวดเดียว → ทุกหัวข้อหมวดนั้น · 'mix'/ว่าง → คละครบทั้ง 5 หมวด */
@@ -498,11 +498,41 @@ function lang(code) {
 /** เติมบรรทัดว่างรอบกฎที่มีเนื้อหา · กฎว่าง = ไม่เติมอะไร */
 const block = (text) => (text ? `\n${text}\n` : '')
 
+/** Keep unrelated horror chapters and examples out of fixed non-horror categories. */
+export function categoryBlueprint(text, genre, { image = false } = {}) {
+  const category = categoryOf(genre)
+  if (!category || SCARY.has(category.id)) return text
+  const source = String(text)
+  const section = (start, end) => {
+    const a = source.indexOf(start)
+    if (a < 0) return ''
+    const b = source.indexOf(end, a + start.length)
+    return source.slice(a, b < 0 ? undefined : b).trim()
+  }
+  const technical = section('## 1. กฎทอง', '## 2.')
+  const number = category.name.match(/หมวด (\d+)/)?.[1]
+  let selected = section('**กฎหมวด ' + number + ' —', '\n**กฎหมวด ')
+  const next = selected.indexOf('\n### ')
+  if (next >= 0) selected = selected.slice(0, next)
+  const art = image ? section('### OUTPUT 5', '## 4.').split('**ตัวอย่าง (')[0] : ''
+  return '# Blueprint สำหรับ ' + category.name + '\n\n' + technical + '\n\n' + selected + '\n\n' + art + '\n\n' + categoryStoryRule(category.id)
+}
+export function categoryStoryRule(genre) {
+  const category = categoryOf(genre)
+  if (!category || SCARY.has(category.id)) return ''
+  const ending = category.id === 'comedy'
+    ? 'ใช้ปมเข้าใจผิด แผนขี้โม้ หรือเหตุการณ์บ้านทุ่งที่ชวนขำ เพิ่มความวุ่นวายทีละขั้น แล้วจบด้วยมุกปิดที่ปูไว้ก่อนหน้า ไม่สร้างผีจริง ไม่บังคับฉากสยองหรือคนตายรับกรรม'
+    : category.id === 'folk'
+      ? 'เล่าแบบนิทานพื้นบ้าน มีเป้าหมาย อุปสรรค การแก้ปัญหา และบทสรุป ของวิเศษใช้ได้เมื่อเกี่ยวกับเรื่อง ไม่บังคับให้เป็นเรื่องผีหรือจบสยอง'
+      : 'เล่าเหตุการณ์ชีวิตที่มีเหตุและผล การตัดสินใจต้องมีผลตามมา ให้ตัวละครรับผลจากสิ่งที่ทำตามกฎหมวดชีวิตสอนใจ ไม่เปลี่ยนเป็นเรื่องผี'
+  return '**หมวดของคลิปนี้: ' + category.name + '**\n' + category.topics + '\n' + ending + '\nเปิดด้วยเหตุการณ์ที่เข้าเรื่องทันที ตัวเอกมีชื่อและเป้าหมายชัดเจน ปูสิ่งสำคัญไว้ก่อนใช้ตอนท้าย มีบทสนทนาสั้น ๆ และรายละเอียดที่เห็นภาพ คลี่คลายปมให้เข้าใจ จบในคลิป ไม่ทิ้งปริศนาไว้ทำตอนต่อไป'
+}
+
 export function topicsPrompt(blueprint, { aiInstructions = '', titleLanguage = 'en', genre = 'mix', scare = 'medium' } = {}) {
   if (genre === 'custom') return customTopicsPrompt({ aiInstructions, languageName: lang(titleLanguage).name, scored: false })
   const title = lang(titleLanguage)
   const genres = pickGenres(genre)
-  return `${blueprint}
+  return `${categoryBlueprint(blueprint, genre)}
 
 ═══════════════════════════════════════
 ทำ STAGE 1 ตามเอกสารข้างบนเท่านั้น
@@ -650,7 +680,7 @@ export function scoredTopicsPrompt(blueprint, { aiInstructions = '', titleLangua
   if (genre === 'custom') return customTopicsPrompt({ aiInstructions, languageName: lang(titleLanguage).name, scored: true, minutes, avoid, seen, insights })
   const title = lang(titleLanguage)
   const genres = themes?.length && themes.every((t) => t.genre) ? themes.map((t) => t.genre) : pickGenres(genre)
-  return `${blueprint}
+  return `${categoryBlueprint(blueprint, genre)}
 
 ═══════════════════════════════════════
 ทำ STAGE 1 ตามเอกสารข้างบน แต่ใช้ตารางด้านล่างแทนตารางเดิม เพื่อให้คะแนนแต่ละหัวข้อ
@@ -1116,7 +1146,8 @@ export function endsCliffhanger(script) {
  * ดีกว่าปล่อยบทที่ดูจบแล้วงงออกเป็นคลิป (รอบสุดท้ายยอมรับ ไม่ให้งานผลิตค้าง)
  */
 const REVEAL_WORD = /ที่จริง|ที่แท้|ความจริง|แท้จริง|จริงๆ|เพราะ|ก็คือ|นั่นคือ|นั่นเอง|กลายเป็นว่า|รู้ว่า|เป็นของ|(?:ไม่ใช่|ไม่ได้)[^\n]{0,40}(?:แต่|หรอก)|actually|the truth|turns out|because|it was (?:never|always)/i
-export function lacksReveal(script) {
+export function lacksReveal(script, genre) {
+  if (genre !== undefined && !scareApplies(genre)) return false
   const lines = String(script ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
   if (lines.length < 6) return false // บทสั้นมาก (เศษบท/ทดสอบ) ไม่ตัดสิน
   const tail = lines.slice(-Math.max(4, Math.ceil(lines.length * 0.4)))
@@ -1291,9 +1322,11 @@ export function parseProductPick(text, count = 0) {
 
 export function scriptPrompt(blueprint, title, { genre = 'mix', aiInstructions = '', language = 'th', targetMinutes = 1, wordsPerMinute = 150, profile = null, theme = null, engage = true, scare = 'medium', product = null, insights = '' } = {}) {
   if (genre === 'custom' || profile?.category === 'custom') return customScriptPrompt({ title, aiInstructions, languageName: lang(language).name, lengthRule: lengthTarget(language, targetMinutes, wordsPerMinute, paceOf(profile)), personRule: lang(language).person, engagementRule: engage ? engageRule(language) : '', readingsRule: language === 'th' ? READINGS_RULE : '' })
+  if (!profile && categoryOf(genre)) profile = { category: categoryOf(genre).id }
+  const scary = scareApplies(profile?.category ?? genre)
   targetMinutes = clipMinutes(targetMinutes, profile?.category)
   const vo = lang(language)
-  return `${blueprint}
+  return `${categoryBlueprint(blueprint, profile?.category ?? genre)}
 
 ═══════════════════════════════════════
 ทำ STAGE 2 ตามเอกสารข้างบน สำหรับหัวข้อนี้:
@@ -1307,22 +1340,22 @@ ${lengthTarget(language, targetMinutes, wordsPerMinute, paceOf(profile))}
 
 ${categoryRule(profile && { ...profile, scare: profile.scare ?? scare }, 'script') || `หมวดของคลิป: ดูจากชื่อเรื่องแล้วทำตามกฎหมวดที่ตรงที่สุดในหัวข้อ "หมวดคลิป" ของ Blueprint${block(scareRule(profile?.scare ?? scare, null, 'script'))}`}
 
-${STORY_CRAFT}
+${scary ? STORY_CRAFT : categoryStoryRule(profile?.category ?? genre)}
 
-${STORY_PACE}
+${scary ? STORY_PACE : ''}
 
-${STORY_MECHANIC}
+${scary ? STORY_MECHANIC : ''}
 ${block(storyShapeRule(profile?.category))}
 ${SETUP_PAYOFF}
 
 ${PLAIN_NARRATION}
 ${FRESH_WORDING_RULE}
 
-${STORY_REVEAL}
+${scary ? STORY_REVEAL : ''}
 
-${STORY_ENDING}
+${scary ? STORY_ENDING : profile?.category === 'comedy' ? 'ปิดเรื่องด้วยมุกปิด 1 ประโยคแทนประโยคสอนใจ แล้วจบตรงนั้น' : 'คลี่คลายเรื่องให้จบ แล้วปิดด้วยข้อคิดที่ผูกกับผลจากการกระทำในเรื่องเพียง 1 ประโยค'}
 
-${STORY_EXAMPLES}
+${scary ? STORY_EXAMPLES : ''}
 ${block(productRule(product))}
 ${insightsRule(insights, 'script')}ข้อกำหนดของ output — สำคัญมาก อ่านให้ครบ:
 - ตอบเป็น narration ล้วนในแชตโดยตรง อย่าสร้างไฟล์ให้ดาวน์โหลด
@@ -1397,10 +1430,12 @@ export function cleanScript(text) {
 
 /** ดึงตารางหัวข้อจากคำตอบ STAGE 1 */
 export function parseTopics(text) {
-  // ChatGPT แสดง markdown table เป็น <table> → innerText ได้คอลัมน์คั่นด้วย tab ไม่ใช่ |
-  return [...text.matchAll(/^\|?[ \t]*(\d+)[ \t]*[|\t][ \t]*([^|\t\n]+?)[ \t]*(?:[|\t]|$)/gm)]
-    .map((m) => ({ n: Number(m[1]), title: m[2].trim() }))
-    .filter((t) => t.title && !/^-+$/.test(t.title) && t.title.toLowerCase() !== 'video title')
+  return String(text).split(/\r?\n/).map((line) => {
+    const cells = line.split(/[|\t]/).map((cell) => cell.trim())
+    if (!cells[0]) cells.shift()
+    if (!/^\d+$/.test(cells[0] ?? '') || !cells[1]) return null
+    return { n: Number(cells[0]), title: cells[1], ...(cells[2] ? { genre: cells[2] } : {}) }
+  }).filter(Boolean)
 }
 
 /** ประมาณความยาวคลิปก่อนยิง TTS จริง — ใช้เช็คว่าสคริปต์ยาวพอสำหรับ n นาทีไหม */

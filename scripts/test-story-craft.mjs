@@ -14,7 +14,8 @@ for (const c of CATEGORIES) {
   test(`คำสั่งเขียนบท (${c.id}): มีหัวใจของบท ทุกระดับความสยอง`, () => {
     for (const scare of ['light', 'medium', 'strong']) {
       const prompt = scriptPrompt(BLUEPRINT, 'คืนที่นางตะเคียนร้องไห้', { language: 'th', targetMinutes: 1, profile: { category: c.id, scare }, engage: false })
-      assert.ok(prompt.includes(STORY_CRAFT), 'ต้องมีหัวใจของบท')
+      if (['ghost', 'saiyasat'].includes(c.id)) assert.ok(prompt.includes(STORY_CRAFT), 'ต้องมีหัวใจของบท')
+      else { assert.match(prompt, /ตัวเอกมีชื่อและเป้าหมาย/); assert.match(prompt, /ปูสิ่งสำคัญไว้ก่อนใช้ตอนท้าย/) }
       assert.ok(!prompt.includes('บุรุษที่ 2 ตลอด'), 'ห้ามสั่งให้เล่าบุรุษที่ 2 ทั้งเรื่อง')
     }
   })

@@ -90,7 +90,8 @@ test('endsWithLecture: ประโยคปิดบรรทัดเดีย
 test('คำสั่งเขียนบท: หมวด + ระดับความสยอง + ตอนจบใหม่ · ไม่มีคำสั่งเนื้อหาจีนเหลือ', () => {
   for (const c of CATEGORIES) {
     const p = scriptPrompt(BLUEPRINT, 'คืนที่กระสือมาเคาะประตู', { language: 'th', targetMinutes: 1, profile: { category: c.id, scare: 'strong' }, engage: false })
-    assert.ok(p.includes(STORY_ENDING), c.id)
+    if (['ghost', 'saiyasat'].includes(c.id)) assert.ok(p.includes(STORY_ENDING), c.id)
+    else assert.match(p, /คลี่คลายปมให้เข้าใจ/, c.id)
     assert.ok(p.includes(c.name), c.id)
     assert.equal(p.includes(scareRule('strong', c.id)) && !!scareRule('strong', c.id), ['ghost', 'saiyasat'].includes(c.id), c.id)
     assert.ok(!/จีน|สามก๊ก|ขงเบ้ง|เพิ่มความสุข/.test(p.replace(BLUEPRINT, '')), c.id)

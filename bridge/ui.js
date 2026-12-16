@@ -926,7 +926,8 @@ export function createUi({ jobs, enqueue, lastPoll, token, port, json, readBody,
         const language = ['th', 'en'].includes(body.language) ? body.language : config.script.language
         const titleLanguage = ['th', 'en'].includes(body.titleLanguage) ? body.titleLanguage : (config.script.titleLanguage ?? language)
         const minutes = Number(body.minutes) > 0 ? Number(body.minutes) : config.script.targetMinutes
-        const genre = (body.genre === 'custom' || GENRES.includes(body.genre)) ? body.genre : 'mix'
+        const requestedGenre = body.genre ?? config.script.genre
+        const genre = (requestedGenre === 'custom' || GENRES.includes(requestedGenre)) ? requestedGenre : 'mix'
         // ระดับความสยองที่แผงข้างใช้ตอนเสนอหัวข้อ (สุ่มไว้แล้ว) → บทเป็นระดับเดียวกับหัวข้อ · ไม่ส่ง = autopilot เลือกตามตั้งค่าคลิป
         const env = ['light', 'medium', 'strong'].includes(body.scare) ? { CLIP_SCARE: body.scare } : undefined
         const started = runner.start('autopilot', slug, { title, autoTopic, genre, language, titleLanguage, minutes, restartFrom, env })

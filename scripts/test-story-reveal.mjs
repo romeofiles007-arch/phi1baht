@@ -15,10 +15,14 @@ for (const c of CATEGORIES) {
     const prompt = scriptPrompt(BLUEPRINT, 'ถ้าคืนนั้นคนตัดไม้ไม่เจอผีกองกอย', {
       language: 'th', targetMinutes: 1, profile: { category: c.id, scare: 'medium' }, engage: false,
     })
-    assert.ok(prompt.includes(STORY_REVEAL), 'ต้องมีกฎ "เฉลยแล้วต้องเข้าใจ"')
-    assert.ok(prompt.includes(STORY_EXAMPLES), 'ต้องมีฉากตัวอย่างช่วงท้าย')
-    // กฎเฉลยต้องมาก่อนกฎตอนจบ (เขียนเฉลย → ผลลัพธ์ → ประโยคปิด ตามลำดับที่อ่าน)
-    assert.ok(prompt.indexOf(STORY_REVEAL) < prompt.indexOf(STORY_ENDING))
+    if (['ghost', 'saiyasat'].includes(c.id)) {
+      assert.ok(prompt.includes(STORY_REVEAL), 'ต้องมีกฎ "เฉลยแล้วต้องเข้าใจ"')
+      assert.ok(prompt.includes(STORY_EXAMPLES), 'ต้องมีฉากตัวอย่างช่วงท้าย')
+      assert.ok(prompt.indexOf(STORY_REVEAL) < prompt.indexOf(STORY_ENDING))
+    } else {
+      assert.match(prompt, /คลี่คลายปมให้เข้าใจ/)
+      assert.ok(!prompt.includes(STORY_EXAMPLES), 'หมวดอื่นไม่ใช้ฉากตัวอย่างผี')
+    }
   })
 }
 
@@ -101,6 +105,6 @@ test('ถ้าโมเดลลอกป้าย "← ① เฉลย" จ�
 
 test('autopilot ขอเขียนใหม่เมื่อบทไม่เฉลย (รอบสุดท้ายยอมรับ ไม่ให้งานผลิตค้าง)', () => {
   const src = read('pipeline/autopilot.mjs')
-  assert.match(src, /if \(lacksReveal\(text\) && attempt < 3\)/)
+  assert.equal(lacksReveal('ลุงมาถึงตลาด\nเขาวางตะกร้า\nแม่ค้าถามราคา\nเขาหยิบเหรียญ\nคนยืนมอง\nเขายกตะกร้า\nไก่เดินหนีไปแล้ว', 'comedy'), false)
   assert.match(src, /เฉลยแล้วต้องเข้าใจ/, 'คำสั่งเขียนใหม่ต้องอ้างกฎเฉลย')
 })

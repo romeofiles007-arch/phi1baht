@@ -67,7 +67,7 @@ export function shotlistPrompt(config, { title, slots, timecodeText, slug }) {
     .map((s) => `${s.filename} | SHOT ${String(s.shot).padStart(2, '0')} | ${s.duration}s | ${s.continuation ? '(ภาพต่อเนื่องจากช็อตก่อน)' : ''} ${s.narration}`)
     .join('\n')
 
-  return `${blueprint(config)}
+  return `${shared.categoryBlueprint(blueprint(config), config.script.genre, { image: true })}
 
 ═══════════════════════════════════════
 สร้าง OUTPUT 5 ให้ครบทั้ง 3 ส่วน สำหรับคลิปนี้:

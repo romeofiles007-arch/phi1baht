@@ -30,7 +30,7 @@ import { shotlistFiles, readRounds, resetRounds, mergeRounds, saveRound, nextRou
 import { collectImages } from './lib/shotfile.mjs'
 import { characterAttachments, activeCharacter } from './lib/character.mjs'
 import { ensureProfile } from './lib/clip_profile.mjs'
-import { reviseLengthPrompt, paceOf, resolveScare, scareApplies, SCARE_LEVELS, topicInGenre } from '../extension/prompts.js'
+import { reviseLengthPrompt, categoryStoryRule, paceOf, resolveScare, scareApplies, SCARE_LEVELS, topicInGenre } from '../extension/prompts.js'
 import { hasCover } from './lib/cover.mjs'
 import { clipSettings, clipTarget, clipScopeLabel, clipsDir, collectClips, scenes } from './lib/clips.mjs'
 import { kieKey, kieTier, kieBalance } from './lib/kie.mjs'
@@ -356,6 +356,7 @@ async function askGeminiInstead(prompt, label, { attachments, timeoutMs }) {
 /** ถาม ChatGPT ผ่านคิวของ bridge — ลองใหม่เมื่อหน้าเว็บค้างหรือ ChatGPT ตอบไม่ได้ */
 async function askChatGPT(prompt, label, { tries = 3, attachments, timeoutMs = 40 * 60_000, newChat = true } = {}) {
   prompt = applyAiInstructions(prompt, config.script.aiInstructions)
+  if (config.script.genre && config.script.genre !== 'mix') prompt += '\n\n' + categoryStoryRule(config.script.genre)
   let lastError
   for (let attempt = 1; ; attempt++) {
     try {
@@ -387,6 +388,7 @@ const writer = (() => {
     get name() { return gemini ? gemini.name : 'ChatGPT' },
     async ask(prompt, label, { newChat = true, restart, timeoutMs } = {}) {
       prompt = applyAiInstructions(prompt, config.script.aiInstructions, 'เขียนบท')
+      if (config.script.genre && config.script.genre !== 'mix') prompt += '\n\n' + categoryStoryRule(config.script.genre)
       if (gemini) {
         try {
           return await gemini.ask(prompt, { newChat, label })
@@ -514,7 +516,7 @@ async function scriptDepartment() {
     }
     // ผู้ใช้ (23 พ.ย. 2026): "เนื้อเรื่องออกมาไม่เข้าใจ คือตัดจบแบบงงๆ" — ช่วงท้ายไม่มีบรรทัดไหนเฉลยเป็นคำพูด
     // ว่าผีคือใคร มาทำไม (คลิปผีกองกอยเฉลยด้วยคำสั่งของผีแล้วตัดจบ) · รอบสุดท้ายยอมรับ ไม่ให้งานผลิตค้าง
-    if (config.script.genre !== 'custom' && lacksReveal(text) && attempt < 3) {
+    if (config.script.genre !== 'custom' && lacksReveal(text, profile?.category) && attempt < 3) {
       console.warn('   บทไม่ได้เฉลยเป็นคำพูดในช่วงท้าย (ดูจบแล้วงง) — ขอเขียนใหม่ให้เฉลยชัด')
       feedback = '\n\n⚠️ บทรอบก่อนตัดจบแบบงงๆ — ช่วงท้ายไม่มีบรรทัดไหนบอกตรงๆ ว่าใครคือต้นเหตุ มาทำไม และเบาะแสที่ปูไว้หมายถึงอะไร เขียนบทใหม่ทั้งหมดให้ช่วงท้ายครบ 3 ส่วนตามหัวข้อ "เฉลยแล้วต้องเข้าใจ": ① เฉลยเป็นคำพูดตรงๆ 2–3 บรรทัด ② ผลลัพธ์ของตัวเอก 2–3 บรรทัด ③ ประโยคปิดสอนใจ 1 ประโยคที่เป็นข้อคิดของเรื่อง — ห้ามเฉลยด้วยภาพลอยๆ หรือคำสั่งของผีแล้วจบ'
       continue

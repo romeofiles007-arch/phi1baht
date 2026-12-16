@@ -9,7 +9,7 @@ import { createScriptEditor } from './script-editor.js'
  *
  * prompt ใช้ชุดเดียวกับ pipeline/ (extension/prompts.js) ผลจึงเหมือนรันจาก terminal
  */
-import { BLUEPRINT_FILE, topicsPrompt, scriptPrompt, parseTopics, cleanScript, estimateMinutes, slugify, scoredTopicsPrompt, parseScoredTopics, GENRES, CATEGORIES, categoryOf, resolveScare, scareApplies, storyTitlesFirst, productPickPrompt, productDescribePrompt, parseProductPick } from './prompts.js'
+import { BLUEPRINT_FILE, topicsPrompt, scriptPrompt, parseTopics, cleanScript, estimateMinutes, slugify, scoredTopicsPrompt, parseScoredTopics, GENRES, CATEGORIES, categoryOf, resolveScare, scareApplies, storyTitlesFirst, topicInGenre, productPickPrompt, productDescribePrompt, parseProductPick } from './prompts.js'
 import { parseReadingsBlock } from './readings_block.js'
 import { initReadingsPanel } from './readings_panel.js'
 import { screenTopics, localDuplicate } from './dedupe.js'
@@ -193,7 +193,7 @@ $('askTopics').addEventListener('click', async () => {
     const text = await withBusy('topicsStatus', 'ChatGPT กำลังคิดหัวข้อ', async () =>
       askChatGPT(topicsPrompt(await blueprint(), { titleLanguage: S.titleLanguage, genre: S.genre, scare: newClipScare() })),
     )
-    const topics = parseTopics(text)
+    const topics = parseTopics(text).filter((topic) => topicInGenre(topic, S.genre))
     if (!topics.length) {
       $('topicsRaw').textContent = text.slice(0, 3000)
       $('topicsRawBox').hidden = false
@@ -344,7 +344,7 @@ const scriptEditor = createScriptEditor({
     try {
       await save()
       const app = await localApp()
-      const { slug } = await api(app, '/api/autopilot/from-script', { title: key, expectedScript: text, language, minutes })
+      const { slug } = await api(app, '/api/autopilot/from-script', { title: key, expectedScript: text, language, minutes, genre: S.genre })
       chrome.runtime.sendMessage({ type: 'WAKE' }).catch(() => {})
       runAuto(app, slug).catch((error) => { autoRunning = false; setStatus('autoStatus', error.message, 'error'); render() })
       scrollToAutoButton()
@@ -1703,11 +1703,22 @@ const syncGenre = async () => api(await localApp(), '/api/clip-settings', { genr
 const customGenre = bindCustomGenre({ select: $('topicGenre'), hint: $('customGenreHint'), input: $('aiInstructions'), box: $('aiInstructionsBox'), notesHint: $('aiInstructionsHint'), notesLabel: $('aiInstructionsLabel') })
 const manualCustomGenre = bindCustomGenre({ select: $('manualTopicGenre'), hint: $('manualCustomGenreHint'), input: $('manualAiInstructions'), box: $('manualAiInstructionsBox'), notesHint: $('manualAiInstructionsHint'), notesLabel: $('manualAiInstructionsLabel') })
 const genreSelectors = bindGenreSelectors({ source: $('topicGenre'), manual: $('manualTopicGenre'), onRender: () => { customGenre.render(); manualCustomGenre.render() }, onChange: async (value) => {
+  if (S.genre !== value) {
+    const suggestedTitle = S.scoredTopics?.some((topic) => topic.title === S.autoTitle)
+    S.topics = []
+    S.scoredTopics = []
+    if (suggestedTitle || S.autoTopicMode !== 'manual') { S.autoTitle = ''; $('autoTitle').value = '' }
+  }
   S.genre = value
   applyCategoryTheme(S.genre)
   renderClipSettings() // ระดับความสยองแสดงเฉพาะหมวดผี/ไสย/คละ
   await save()
   await syncGenre()
+  if (value !== 'mix') {
+    $('prodRandGenre').checked = false
+    await prodCall('/api/production/settings', { random: { genre: false } })
+  }
+  render()
 } })
 
 $('autoTopicMode').addEventListener('click', async (e) => {
@@ -1729,7 +1740,7 @@ $('suggestTopics').addEventListener('click', async () => {
     const text = await withBusy('suggestStatus', 'ChatGPT กำลังคิดหัวข้อและให้คะแนน', async () =>
       askChatGPT(scoredTopicsPrompt(await blueprint(), { titleLanguage: S.language, minutes: S.minutes, avoid, seen, genre: S.genre, scare: newClipScare(), insights: history.insights ?? '' })),
     )
-    const offered = parseScoredTopics(text)
+    const offered = parseScoredTopics(text).filter((topic) => topicInGenre(topic, S.genre))
     // จำไว้ว่าเสนออะไรไปแล้ว — ครั้งหน้าให้ ChatGPT เลี่ยง (รวมข้อที่จะถูกตัดเพราะซ้ำ)
     if (offered.length && app) api(app, '/api/topics/history', { titles: offered.map((t) => t.title) }).catch(() => {})
     if (!offered.length) return setStatus('suggestStatus', 'อ่านตารางหัวข้อจากคำตอบไม่ออก — กดเสนอใหม่อีกครั้ง', 'error')

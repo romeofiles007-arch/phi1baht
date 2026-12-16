@@ -232,3 +232,11 @@ test('both interfaces provide the single-action continuation button', () => {
   for (const file of ['extension/sidepanel.html', 'ui/index.html']) assert.match(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), /id="continueScriptAuto"/)
   for (const file of ['extension/sidepanel.js', 'ui/index.html']) assert.ok(readFileSync(new URL('../' + file, import.meta.url), 'utf8').includes("'/api/autopilot/from-script'"))
 })
+
+test('continuing an approved script retains the saved category when genre is omitted', async () => {
+  const h = pipelineStorage(); try {
+    h.config.script.genre = 'หมวด 5 · ตลกบ้านทุ่ง'; h.context.GENRES = ['หมวด 5 · ตลกบ้านทุ่ง']
+    h.save('บทตลกที่ลูกค้ารับรอง', true); const out = await h.start()
+    assert.equal(out.status, 200); assert.equal(h.starts[0].options.genre, 'หมวด 5 · ตลกบ้านทุ่ง')
+  } finally { h.cleanup() }
+})

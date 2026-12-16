@@ -17,7 +17,8 @@ for (const c of CATEGORIES) {
     const prompt = scriptPrompt(BLUEPRINT, 'คืนที่กระสือมาเคาะประตูเรือนแม่หม้าย', {
       language: 'th', targetMinutes: 1, profile: { category: c.id, scare: 'medium' }, theme: { subject: 'กระสือ', core: 'โลภทองที่ฝังไว้กับศพ' }, engage: false,
     })
-    assert.ok(prompt.includes(STORY_ENDING), 'ต้องมีกฎตอนจบ')
+    if (['ghost', 'saiyasat'].includes(c.id)) assert.ok(prompt.includes(STORY_ENDING), 'ต้องมีกฎตอนจบ')
+    else assert.match(prompt, c.id === 'comedy' ? /ปิดเรื่องด้วยมุกปิด/ : /ปิดด้วยข้อคิดที่ผูกกับผล/)
     const rest = prompt.split(STORY_ENDING).join('')
     // ข้อห้าม ("ห้ามไล่ข้อคิดหลายข้อ" "ห้าม 'ติดตามตอนต่อไป'") ไม่นับ — นับเฉพาะที่สั่งให้ทำ
     for (const re of BAD_ASKS) assert.ok(!new RegExp(String.raw`(?<!(?:ไม่|ห้าม)[^\s·—,]{0,8}\s?["“]?)(?:${re.source})`).test(rest), `${c.id}: ยังมีคำสั่ง ${re}`)

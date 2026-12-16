@@ -76,7 +76,8 @@ export function detectCategory(title) {
 export async function ensureProfile(slug, { title, genre, log = console.log } = {}) {
   let profile = readProfile(slug)
   if (!profile) {
-    const category = genre === 'custom' || loadConfig().script.genre === 'custom' ? 'custom' : categoryOf(genre)?.id ?? detectCategory(title)
+    const selectedGenre = genre ?? loadConfig().script.genre
+    const category = selectedGenre === 'custom' ? 'custom' : categoryOf(selectedGenre)?.id ?? detectCategory(title)
     // ระดับความสยอง: autopilot สุ่มไว้แล้วตอนคิดหัวข้อ (CLIP_SCARE) → หัวข้อ บท และภาพเป็นระดับเดียวกัน
     profile = { category, title, ...clipStyle(), scare: resolveScare(process.env.CLIP_SCARE || loadConfig().script?.scare), issue: nextIssueNumber() }
     saveProfile(slug, profile)

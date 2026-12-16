@@ -14,7 +14,7 @@ import { projectDir } from './config.mjs'
 import { blueprint, parseShotList, flowPrompt, orientationRule, aspectOf, stripSafeArea, clipLanguage, imageLanguageRule, clipProduct, productShotRule, withFullBleed } from './prompts.mjs'
 import { activeCharacter, characterRule, bodyStyleRule } from './character.mjs'
 import { readProfile } from './clip_profile.mjs'
-import { categoryRule, castingRule } from '../../extension/prompts.js'
+import { categoryBlueprint, categoryRule, castingRule } from '../../extension/prompts.js'
 import { readCast, castById } from './cast.mjs'
 import { coverRequest, parseCover, saveCoverPrompt, readCoverPrompt, coverShot, coverBriefLines } from './cover.mjs'
 import { riddleRequest, parseRiddle, parseRiddleDraft, riddleProblem, saveRiddle } from './riddle.mjs'
@@ -142,7 +142,7 @@ function buildNextRoundPrompt(config, slug, { title, timecodeText }) {
       batch: batch.length,
       remaining: missing.length,
       attachCharacter: !!character?.images.length,
-      prompt: `${blueprint(config)}
+      prompt: `${categoryBlueprint(blueprint(config), readProfile(slug)?.category ?? config.script.genre, { image: true })}
 
 ═══════════════════════════════════════
 สร้าง OUTPUT 5 สำหรับคลิปนี้
@@ -174,7 +174,7 @@ ${castingRule(availableCast()) ? `${castingRule(availableCast())}
     round,
     batch: batch.length,
     remaining: missing.length,
-    prompt: `${blueprint(config)}
+    prompt: `${categoryBlueprint(blueprint(config), readProfile(slug)?.category ?? config.script.genre, { image: true })}
 
 ═══════════════════════════════════════
 เขียน Shot List (OUTPUT 5.3) ต่อสำหรับคลิป "${title}"
