@@ -120,7 +120,7 @@ await test('ยังไม่มีเรื่องที่ทำไปแ�
 await test('หัวข้อที่เสนอในแผงข้างถูกตรวจซ้ำจริง (ไม่ใช่แค่ฝากไว้ใน prompt)', () => {
   const panel = read('extension/sidepanel.js')
   assert.match(panel, /import \{ screenTopics, localDuplicate \} from '\.\/dedupe\.js'/)
-  assert.match(panel, /screenTopics\(offered, recent, \(prompt\) => askChatGPT\(prompt\)\)/)
+  assert.match(panel, /screenTopics\(offered, recent, \(prompt\) => askWriter\(prompt, 'ตรวจเรื่องซ้ำ'\)\)/)
   // ซ้ำทุกข้อ → ไม่เอาเข้ารายการให้เลือก แต่บอกให้กดเสนอใหม่
   assert.match(panel, /ซ้ำกับเรื่องที่ทำไปแล้ว — กด "เสนอหัวข้อใหม่" อีกครั้ง/)
   // หัวข้อที่พิมพ์เองก็ต้องถูกเตือน และแก่นเรื่องถูกส่งไปเก็บกับคลิป
@@ -132,7 +132,7 @@ await test('หัวข้อที่เสนอในแผงข้าง�
 await test('โปรแกรมในเครื่องส่งเรื่องที่ทำไปแล้วให้แผงข้าง และเก็บแก่นเรื่องไว้กับคลิป', () => {
   const ui = read('bridge/ui.js')
   assert.match(ui, /recentTopics\(GUARD_WINDOW\)\.map\(\(r\) => \(\{ title: r\.title, key: r\.key \}\)\)/)
-  assert.match(ui, /\{ done: listDoneTitles\(\), seen: listSeenTitles\(\), recent \}/)
+  assert.match(ui, /\{ done: listDoneTitles\(\), seen: listSeenTitles\(\), recent, insights:/)
   assert.match(ui, /topics_scored\.json'\)\r?\n\s+if \(!existsSync\(pickFile\)\)/)
   // pipeline ยังเรียกใช้ตัวตัดสินชุดเดียวกันได้ (re-export จาก extension/dedupe.js)
   assert.equal(typeof recentTopics, 'function')
